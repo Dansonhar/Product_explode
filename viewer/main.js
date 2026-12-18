@@ -11,9 +11,9 @@ $('#app').innerHTML=`
 <aside><div class="eyebrow">REBUILT FROM YOUR BROCHURE</div><h1>MEGADUCT<br>Design study.</h1><p class="intro">Explore the reconstructed product and compare it directly with the supplied reference.</p>
 <div class="config"><label>Core material appearance<select id="material"><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></label><label>Design variant<select id="variant"></select></label></div>
 <input id="search" placeholder="Find a product…" aria-label="Search products"><div id="catalog"></div><footer>${catalog.length} REBUILT PRODUCT FAMILIES<small>Photo-based geometry · estimated unlabelled dimensions</small></footer></aside>
-<main><div class="stage-head"><span id="number"></span><h2 id="title"></h2><p id="category"></p><div id="badges"><b>RECONSTRUCTED ASSEMBLY</b><b>EDITABLE BLENDER SOURCE</b></div></div><div id="canvas"></div><div id="auto-tour" hidden><div class="tour-status"><i></i><span>AUTO DETAIL TOUR</span><b id="tour-count"></b></div><svg id="tour-lines" aria-hidden="true"></svg><div id="tour-labels"></div></div><div id="flow-story" hidden><span>LIVE CONNECTION EXPLAINER</span><strong id="flow-stage">Incoming supply energises the vertical riser</strong><div class="flow-route"><b>SOURCE</b><i>→</i><b>RISER</b><i>→</i><b>OUTLET</b><i>→</i><b>TAP-OFF</b><i>→</i><b>LOAD</b></div><small>Animated pulses indicate distribution direction—not literal AC electron motion.</small></div><div id="loading">Loading reconstruction…</div><div id="hint">Drag to orbit · Scroll to zoom · Select a component</div>
-<div class="toolbar"><button id="assemble" class="active">Assembled</button><button id="explode">Exploded</button><label>Separation <input id="range" type="range" min="0" max="100" value="0"></label><button id="ghost">X-ray</button><button id="section">End view</button><button id="spin">Auto rotate</button><button id="flow-toggle" hidden>Pause energy flow</button><button id="reset">Reset view</button></div></main>
-<section class="details"><div class="reference"><span>SUPPLIED BROCHURE REFERENCE</span><button id="reference-open" aria-label="Enlarge source photograph"><img id="ref" alt="Supplied MEGADUCT brochure reference"></button><small id="source-name"></small></div><div class="eyebrow">ASSEMBLY COMPONENTS</div><h3 id="part-title"></h3><p id="part-desc"></p><div id="material-readout"></div><div id="facts"></div><div id="parts"></div><button id="showall">Show all components</button><button id="export">↓ Download assembled GLB</button><p class="note">Visible geometry follows the photographs. Unlabelled dimensions and ordinary internal conductor paths are representative. Hidden specialist mechanisms are omitted. This study does not specify a rated manufacturing design.</p></section>
+<main><div class="stage-head"><span id="number"></span><h2 id="title"></h2><p id="category"></p><div id="badges"><b>RECONSTRUCTED ASSEMBLY</b><b>EDITABLE BLENDER SOURCE</b></div></div><div id="canvas"></div><div id="dim-labels" aria-hidden="true"></div><div id="auto-tour" hidden><div class="tour-status"><i></i><span>AUTO DETAIL TOUR</span><b id="tour-count"></b></div><svg id="tour-lines" aria-hidden="true"></svg><div id="tour-labels"></div></div><div id="flow-story" hidden><span>LIVE CONNECTION EXPLAINER</span><strong id="flow-stage">Incoming supply energises the vertical riser</strong><div class="flow-route"><b>SOURCE</b><i>→</i><b>RISER</b><i>→</i><b>OUTLET</b><i>→</i><b>TAP-OFF</b><i>→</i><b>LOAD</b></div><small>Animated pulses indicate distribution direction—not literal AC electron motion.</small></div><div id="loading">Loading reconstruction…</div><div id="hint">Drag to orbit · Scroll to zoom · Select a component</div>
+<div class="toolbar"><button id="assemble" class="active">Assembled</button><button id="explode">Exploded</button><label>Separation <input id="range" type="range" min="0" max="100" value="0"></label><button id="ghost">X-ray</button><button id="section">End view</button><button id="spin">Auto rotate</button><button id="flow-toggle" hidden>Pause energy flow</button><button id="dims-toggle">Dimensions</button><button id="factory-toggle" hidden>LINKK original file</button><button id="reset">Reset view</button></div></main>
+<section class="details"><div class="reference"><span>SUPPLIED BROCHURE REFERENCE</span><button id="reference-open" aria-label="Enlarge source photograph"><img id="ref" alt="Supplied MEGADUCT brochure reference"></button><small id="source-name"></small></div><div class="eyebrow">ASSEMBLY COMPONENTS</div><h3 id="part-title"></h3><p id="part-desc"></p><div id="material-readout"></div><div id="dims"></div><div id="facts"></div><div id="parts"></div><button id="showall">Show all components</button><button id="export">↓ Download assembled GLB</button><p class="note">Visible geometry follows the photographs. Unlabelled dimensions and ordinary internal conductor paths are representative. Hidden specialist mechanisms are omitted. This study does not specify a rated manufacturing design.</p></section>
 <dialog id="reference-dialog"><button id="reference-close" aria-label="Close reference">×</button><img id="reference-large" alt="Full brochure photograph"></dialog>`;
 
 const scene=new T.Scene();scene.background=new T.Color('#e9edf0');
@@ -41,7 +41,7 @@ $('#parts').onclick=e=>{const b=e.target.closest('[data-part]');if(b)select(part
 function summary(){
  $('#part-title').textContent=current().name;$('#part-desc').textContent=variant().label;
  const system=current().slug==='connected-system';
- $('#material-readout').innerHTML=system?'<span>Reference-matched application</span><strong>Vertical plug-in riser with stacked tap-off units</strong><small>The lower demonstration unit aligns with the guide port and outlet before the cyan path illustrates distribution. This is explanatory animation, not an electrical simulation or current-rating calculation.</small>':'<span>Reconstruction basis</span><strong>Visible geometry from supplied photographs</strong><small>Material appearance changes the core finish; it does not change dimensions or establish a current rating.</small>';
+ $('#material-readout').innerHTML=system?'<span>Reference-matched application</span><strong>Vertical plug-in riser with stacked tap-off units</strong><small>The lower demonstration unit aligns with the guide port and outlet before the cyan path illustrates distribution. This is explanatory animation, not an electrical simulation or current-rating calculation.</small>':usingFactory?'<span>Factory CAD basis</span><strong>Supplier geometry with separable components</strong><small>Factory dimensions and exterior geometry are preserved. Fused internal boundaries and some material assignments are inferred; concealed junctions remain grouped for illustration.</small>':current().cad?'<span>Reconstruction basis</span><strong>Measured against the LINKK factory drawing</strong><small>Measurements come from the 3D files LINKK supplied. Internal details are representative. Material appearance does not change dimensions or establish a current rating.</small>':'<span>Reconstruction basis</span><strong>Visible geometry from supplied photographs</strong><small>Material appearance changes the core finish; it does not change dimensions or establish a current rating.</small>';
 }
 function listParts(){
  $('#parts').innerHTML=parts.map((p,i)=>`<button class="part ${p===selected?'selected':''}" data-part="${i}"><i class="${p.userData.kind}"></i><span>${cleanName(p.name)}<small>${p.userData.material||''}</small></span></button>`).join('');
@@ -60,8 +60,10 @@ function appearance(){
   }
  }dirty=true;
 }
-function select(p){selected=selected===p?null:p;if(selected){$('#part-title').textContent=cleanName(p.name);$('#part-desc').textContent=p.userData.description||'';$('#material-readout').innerHTML=`<span>Component material</span><strong>${p.userData.material||'Reference finish'}</strong>`}else summary();appearance();listParts()}
-function setMaterial(){if(!model)return;model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(/^core(?:\.|$)/.test(m.name))m.color.set($('#material').value==='copper'?'#b46e43':'#bbc4cc')});dirty=true}
+function select(p){selected=selected===p?null:p;dirty=true;if(selected){$('#part-title').textContent=cleanName(p.name);$('#part-desc').textContent=p.userData.description||'';$('#material-readout').innerHTML=`<span>Component material</span><strong>${p.userData.material||'Reference finish'}</strong>`}else summary();appearance();listParts()}
+function setMaterial(){if(!model)return;model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(/^core(?:\.|$)/.test(m.name))m.color.set($('#material').value==='copper'?'#b46e43':'#bbc4cc')
+ // Brochure shows the whole busduct in light grey: never render the epoxy/black surfaces as black.
+ else if(/^epoxy(?:\.|$)/.test(m.name)){m.color.set('#b4bac2');m.metalness=.25;m.roughness=.55}else if(/^black(?:\.|$)/.test(m.name)){m.color.set('#8d939b');m.metalness=.3}});dirty=true}
 function fit(direction=new T.Vector3(-1.35,1.15,1.9)){
  if(!model)return;const positions=parts.map(p=>p.position.clone());parts.forEach(p=>p.position.copy(p.userData.base).addScaledVector(p.userData.delta,target*EXPLODE_SCALE));model.updateMatrixWorld(true);
  const box=new T.Box3().setFromObject(model),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
@@ -110,7 +112,7 @@ function updateTourOverlay(){
 function chrome(){
  const system=current().slug==='connected-system';
  $('#title').textContent=current().name;$('#category').textContent=variant().label;$('#number').textContent=`PRODUCT ${String(index+1).padStart(2,'0')} / ${catalog.length}`;
- $('#badges').innerHTML=system?'<b>ANIMATED APPLICATION</b><b>CONNECTED PRODUCTS</b>':'<b>RECONSTRUCTED ASSEMBLY</b><b>EDITABLE BLENDER SOURCE</b>';
+ $('#badges').innerHTML=system?'<b>ANIMATED APPLICATION</b><b>CONNECTED PRODUCTS</b>':current().cad?(usingFactory?'<b>LINKK FACTORY 3D</b><b>SIZE MATCHES FACTORY DRAWING</b>':'<b>SIZE MATCHES FACTORY DRAWING</b><b>EDITABLE BLENDER SOURCE</b>'):'<b>RECONSTRUCTED ASSEMBLY</b><b>EDITABLE BLENDER SOURCE</b>';
  $('#hint').textContent=system?'Follow the cyan energy path · Drag to orbit · Scroll to zoom':'Drag to orbit · Scroll to zoom · Select a component';
  $('#variant').innerHTML=current().variants.map((v,i)=>`<option value="${i}" ${i===variantIndex?'selected':''}>${v.label}</option>`).join('');$('#variant').disabled=current().variants.length===1;
  const ref=BASE+'references/web/'+variant().photo.replace(/\.jpg$/i,'.webp');$('#ref').src=ref;$('#reference-large').src=ref;$('#source-name').textContent='IMG20260917'+variant().photo;
@@ -118,11 +120,17 @@ function chrome(){
 }
 async function load(i,v=0){
  const mine=++token;index=i;variantIndex=v;selected=null;amount=target=0;ghost=false;$('#range').value=0;$('#ghost').classList.remove('active');$('#assemble').classList.add('active');$('#explode').classList.remove('active');
+ usingFactory=false;wantFactory=false;
  clearTourLabels();$('#auto-tour').hidden=true;clearFlow();
- if(model){scene.remove(model);dispose(model)}model=null;parts=[];demoParts=[];chrome();$('#loading').hidden=false;$('#loading').textContent='Loading reconstruction…';
+ if(model){scene.remove(model);dispose(model)}model=null;shell=null;parts=[];demoParts=[];clearDims();modelBox=null;$('#dims').innerHTML='';chrome();$('#loading').hidden=false;$('#loading').textContent='Loading reconstruction…';
  try{
-  const gltf=await loader.loadAsync(BASE+'models/'+variant().file);if(mine!==token){dispose(gltf.scene);return}
+  // Main version of products with a LINKK factory file: show the factory 3D (kept local, git-ignored) and fall back to our model.
+  const hasFactory=!!current().cad&&variant().key==='';
+  let gltf=null;usingFactory=false;
+  if(hasFactory){try{gltf=await loader.loadAsync(BASE+(new URLSearchParams(location.search).get('cad')==='staging'?'cad/staging/':'cad/site/')+current().slug+'.glb');usingFactory=true}catch(e){console.warn('Factory 3D not available, using our model',e)}}
+  if(!gltf)gltf=await loader.loadAsync(BASE+'models/'+variant().file);if(mine!==token){dispose(gltf.scene);return}
   model=new T.Group();model.name=current().name;model.userData={source:'IMG20260917'+variant().photo,variant:variant().label,accuracy:'Photo reconstruction; estimated unlabelled dimensions'};model.add(gltf.scene);model.updateMatrixWorld(true);
+  shell=null;gltf.scene.traverse(o=>{if(o.userData.factoryShell)shell=o});if(shell)model.attach(shell);$('#factory-toggle').hidden=!shell;
   const components=[];gltf.scene.traverse(o=>{if(o.userData.component)components.push(o)});const order=['enclosure','connection','protection','support','conductor','insulation'];components.sort((a,b)=>order.indexOf(a.userData.kind)-order.indexOf(b.userData.kind));
   for(const p of components){const d=p.userData.delta||[0,0,0],a=p.userData.demoAttach;model.attach(p);p.userData.base=p.position.clone();p.userData.delta=new T.Vector3(d[0],d[2],-d[1]);if(a){p.userData.demoAttach=new T.Vector3(...a);demoParts.push(p)}
   // One clone per (part, source material) instead of one per mesh. Parts still
@@ -133,9 +141,50 @@ async function load(i,v=0){
   p.userData.materials=materials;
   p.updateMatrixWorld(true);p.userData.center=p.worldToLocal(new T.Box3().setFromObject(p).getCenter(new T.Vector3()));
   parts.push(p)}
-  gltf.scene.removeFromParent();if(current().slug==='connected-system')setupFlow();scene.add(model);setMaterial();chrome();fit(current().slug==='connected-system'?new T.Vector3(-1,.18,2):undefined);if(controls.autoRotate)startAutoTour();$('#loading').hidden=true;window.dispatchEvent(new CustomEvent('megaduct-loaded',{detail:{slug:current().slug,variant:variant().key}}));
+  gltf.scene.removeFromParent();if(current().slug==='connected-system')setupFlow();scene.add(model);setMaterial();chrome();fit(current().slug==='connected-system'?new T.Vector3(-1,.18,2):undefined);modelBox=assembledBox();renderDims();buildDims();if(controls.autoRotate)startAutoTour();$('#loading').hidden=true;window.dispatchEvent(new CustomEvent('megaduct-loaded',{detail:{slug:current().slug,variant:variant().key}}));
  }catch(e){$('#loading').textContent='Unable to load this model: '+e.message;console.error(e)}
 }
+// ---- Dimensions: assembled overall size, supplier CAD comparison and on-model dimension lines ----
+let wantFactory=false,usingFactory=false,shell=null;
+// LINKK's factory 3D is one solid block, so it is shown whole only while assembled; exploded, X-ray, a selected part
+// or the guided tour switch to our clean Blender parts.
+function factoryView(){const on=!!shell&&wantFactory;$('#factory-toggle').classList.toggle('active',on);for(const id of ['#explode','#ghost'])$(id).disabled=on;$('#range').disabled=on;$('#factory-toggle').title=on?'Showing LINKK\'s original file. It is one welded piece, so it cannot be exploded. Click to go back to the model.':'Show LINKK\'s original factory file (closed view only)';if(!shell||(shell.visible===on&&parts[0]?.visible===!on))return;shell.visible=on;for(const p of parts)p.visible=!on;dirty=true}
+$('#factory-toggle').onclick=()=>{wantFactory=!wantFactory;if(wantFactory){selected=null;ghost=false;$('#ghost').classList.remove('active');separation(0);amount=0}factoryView();chrome()};
+let dimsOn=false,dimGroup=null,dimLabels=[],modelBox=null;
+const dimMat=new T.LineBasicMaterial({color:'#c8102e',depthTest:false,transparent:true});
+const mm=v=>Math.round(v*1000);
+function assembledBox(){
+ const pos=parts.map(p=>p.position.clone());parts.forEach(p=>p.position.copy(p.userData.base));model.updateMatrixWorld(true);
+ const box=new T.Box3().setFromObject(model);parts.forEach((p,i)=>p.position.copy(pos[i]));model.updateMatrixWorld(true);return box;
+}
+function renderDims(){
+ if(!modelBox){$('#dims').innerHTML='';return}
+ const s=modelBox.getSize(new T.Vector3()),m=[mm(s.x),mm(s.y),mm(s.z)],cad=variant().key===''?current().cad:null;
+ let h=`<div class="facts-title">DIMENSIONS · L × H × W</div><div class="dim-row"><span>${cad?'This model':'Measured model'}</span><strong>${m.join(' × ')} mm</strong></div>`;
+ if(cad){
+  const diff=Math.max(...cad.size.map((v,i)=>Math.abs(v-m[i])));
+  h+=`<div class="dim-row cad"><span>Factory drawing (LINKK)</span><strong>${cad.size.join(' × ')} mm</strong></div><div class="dim-match ${diff<=5?'ok':'off'}">${diff<=5?`✓ Same as factory drawing${diff?` (within ${diff} mm)`:''}`:`Different from factory drawing by up to ${diff} mm`}</div>`;
+  h+=cad.key.map(k=>`<div class="dim-row"><span>${k.label}</span><strong>${k.value}</strong></div>`).join('')+`<small class="dim-src">${cad.source}</small>`;
+ }else h+=`<small class="dim-src">${current().cad?'The factory drawing is for the main version only; this size is measured from our model.':'No factory drawing for this product yet: size measured from our model, built from photos (estimated).'}</small>`;
+ $('#dims').innerHTML=h;
+}
+function clearDims(){if(dimGroup){scene.remove(dimGroup);dimGroup.geometry.dispose();dimGroup=null}dimLabels=[];$('#dim-labels').replaceChildren();dirty=true}
+function buildDims(){
+ clearDims();if(!dimsOn||!modelBox)return;
+ const {min:n,max:x}=modelBox,s=modelBox.getSize(new T.Vector3()),off=Math.max(s.x,s.y,s.z)*.09,pts=[],labels=[];
+ const add=(a,b,dir,text)=>{pts.push(a,b);for(const p of [a,b])pts.push(p.clone().addScaledVector(dir,-off),p.clone().addScaledVector(dir,off*.18));labels.push({p:a.clone().add(b).multiplyScalar(.5),text})};
+ add(new T.Vector3(n.x,n.y,x.z+off),new T.Vector3(x.x,n.y,x.z+off),new T.Vector3(0,0,1),`L ${mm(s.x)} mm`);
+ add(new T.Vector3(x.x+off,n.y,x.z),new T.Vector3(x.x+off,x.y,x.z),new T.Vector3(1,0,0),`H ${mm(s.y)} mm`);
+ add(new T.Vector3(x.x+off,n.y,n.z),new T.Vector3(x.x+off,n.y,x.z),new T.Vector3(1,0,0),`W ${mm(s.z)} mm`);
+ dimGroup=new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),dimMat);dimGroup.renderOrder=999;scene.add(dimGroup);
+ for(const l of labels){l.el=document.createElement('span');l.el.textContent=l.text;$('#dim-labels').append(l.el)}
+ dimLabels=labels;dirty=true;
+}
+function updateDims(){
+ if(!dimGroup)return;const show=amount<.02;dimGroup.visible=show;$('#dim-labels').style.visibility=show?'visible':'hidden';if(!show)return;
+ for(const l of dimLabels){scratch.copy(l.p).project(camera);l.el.style.transform=`translate(${(scratch.x*.5+.5)*canvasW}px,${(-scratch.y*.5+.5)*canvasH}px) translate(-50%,-50%)`}
+}
+$('#dims-toggle').onclick=()=>{dimsOn=!dimsOn;$('#dims-toggle').classList.toggle('active',dimsOn);buildDims()};
 function separation(value){target=value;dirty=true;$('#range').value=value*100;$('#assemble').classList.toggle('active',value===0);$('#explode').classList.toggle('active',value>0)}
 // Assembly state changes only move parts. Camera angle, orbit target and zoom
 // remain exactly where the user left them until Reset view is requested.
@@ -152,14 +201,14 @@ $('#export').onclick=async()=>{
  }catch(e){console.error(e);$('#hint').textContent='Download failed. Please try again.'}finally{button.disabled=false}
 };
 const ray=new T.Raycaster(),pointer=new T.Vector2();let down;
-renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);renderer.domElement.addEventListener('pointerup',e=>{if(!model||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(parts,true).find(h=>{let p=h.object;while(p.parent&&p.parent!==model)p=p.parent;return !(ghost&&p.userData.kind==='enclosure')});if(hit){let p=hit.object;while(p.parent!==model)p=p.parent;select(p)}});
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);renderer.domElement.addEventListener('pointerup',e=>{if(!model||!down||(wantFactory&&shell)||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(parts,true).find(h=>{let p=h.object;while(p.parent&&p.parent!==model)p=p.parent;return !(ghost&&p.userData.kind==='enclosure')});if(hit){let p=hit.object;while(p.parent!==model)p=p.parent;select(p)}});
 function resize(){const r=$('#canvas').getBoundingClientRect();if(!r.width||!r.height)return;canvasW=r.width;canvasH=r.height;renderer.setPixelRatio(pixelRatio(r.width,r.height));renderer.setSize(r.width,r.height);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();$('#tour-lines').setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);dirty=true;fit()}
 // Coalesced to one resize per frame: a window drag otherwise refit the camera
 // and rebuilt the model bounding box on every observer callback.
 let resizeQueued=false;
 new ResizeObserver(()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;resize()})}).observe($('#canvas'));resize();await load(0);
 controls.addEventListener('change',()=>dirty=true);
-renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!moving&&amount!==target){amount=target;dirty=true}const changed=controls.update();if(!dirty&&!moving&&!changed&&!controls.autoRotate&&!flowActive)return;if(moving)amount+=(target-amount)*.12;
+renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!moving&&amount!==target){amount=target;dirty=true}const changed=controls.update();if(!dirty&&!moving&&!changed&&!controls.autoRotate&&!flowActive)return;if(moving)amount+=(target-amount)*.12;factoryView();
  if(controls.autoRotate&&time-tourLast>TOUR_DETAIL_HOLD){tourCursor=(tourCursor+tourParts.length)%tourOrder.length;tourLast=time;buildTourGroup()}
  // Rest positions do not change while the user is only orbiting, so rewrite
  // them while the explosion eases, and otherwise only the demo parts that
@@ -171,4 +220,4 @@ renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!mo
  // The renderer updates the scene graph itself; only the overlay needs world
  // matrices early, and an unforced update skips the untouched branches.
  if(tourParts.length)model?.updateMatrixWorld();
- updateTourOverlay();renderer.render(scene,camera);dirty=false});
+ updateTourOverlay();updateDims();renderer.render(scene,camera);dirty=false});

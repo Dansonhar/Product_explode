@@ -756,3 +756,20 @@ input[type="range"] {
   #flow-story > strong { font-size: 15px; }
   #flow-story small { font-size: 10px; }
 }
+
+/* Dimensions panel and on-model dimension labels */
+#dims { margin: 4px 0 14px; }
+.dim-row { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; line-height: 1.4; padding: 5px 0; border-bottom: 1px solid #e4e9ed; }
+.dim-row span { color: #5d6872; }
+.dim-row strong { font-weight: 700; text-align: right; white-space: nowrap; }
+.dim-row.cad strong { color: #c8102e; }
+.dim-match { font-size: 10px; font-weight: 700; padding: 6px 0; }
+.dim-match.ok { color: #1d7a45; }
+.dim-match.off { color: #b26a00; }
+.dim-src { display: block; margin-top: 6px; font-size: 9px; color: #8b98a2; line-height: 1.4; }
+#dim-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+#dim-labels span { position: absolute; left: 0; top: 0; padding: 3px 7px; border-radius: 4px; background: #fffffff0; color: #c8102e; border: 1px solid #c8102e; font-size: 11px; font-weight: 700; white-space: nowrap; }
+body.dark .dim-row { border-color: #33414d; }
+body.dark .dim-row span { color: #a9b5bf; }
+
+.toolbar button:disabled, .toolbar input:disabled { opacity: .35; cursor: not-allowed; }

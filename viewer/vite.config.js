@@ -12,7 +12,9 @@ export default defineConfig({
     async closeBundle(){
       await Promise.all([
         rm('dist/references/brochure',{recursive:true,force:true}),
-        rm('dist/renders',{recursive:true,force:true})
+        rm('dist/renders',{recursive:true,force:true}),
+        // Supplier CAD comparison assets are local-only and must never ship.
+        rm('dist/cad',{recursive:true,force:true})
       ]);
     }
   }]

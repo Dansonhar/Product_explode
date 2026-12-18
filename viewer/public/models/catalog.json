@@ -4,9 +4,9 @@
     "name": "Feeder",
     "photo": "144637",
     "facts": [
-      "Recessed I section; five spread plated contacts",
-      "1000 mm overall study length \u00b7 150 mm flange width",
-      "Catalogue: 3000 mm standard; 500 mm minimum"
+      "CAD section 150 \u00d7 183 mm; cover rails, open bar pack",
+      "1970 mm overall incl. terminals (supplier CAD)",
+      "3P4W+50%: four bars plus half-size earth"
     ],
     "variants": [
       {
@@ -41,16 +41,42 @@
         "photo": "144709.jpg",
         "render": "feeder-triple-pack.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        1970,
+        183,
+        150
+      ],
+      "key": [
+        {
+          "label": "Section W \u00d7 H",
+          "value": "150 \u00d7 183 mm"
+        },
+        {
+          "label": "Conductor height",
+          "value": "150 mm"
+        },
+        {
+          "label": "Bar pack",
+          "value": "38 mm \u00b7 3P4W+50%"
+        },
+        {
+          "label": "Terminal projection",
+          "value": "\u2248 95 mm each end"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "plug-in-feeder",
     "name": "Plug-In Busduct",
     "photo": "144637",
     "facts": [
-      "600 mm opening pitch on 1500 mm study sample",
-      "Catalogue: 3000 mm standard; 900 mm minimum",
-      "Maximum 4 front / 8 front and back openings"
+      "1170 mm overall (supplier CAD)",
+      "Enclosed side walls; one 160 mm outlet window",
+      "Catalogue: 3000 mm standard; 900 mm minimum"
     ],
     "variants": [
       {
@@ -61,7 +87,29 @@
         "photo": "144637.jpg",
         "render": "plug-in-feeder.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        1170,
+        184,
+        152
+      ],
+      "key": [
+        {
+          "label": "Section W \u00d7 H",
+          "value": "152 \u00d7 184 mm"
+        },
+        {
+          "label": "Outlet window",
+          "value": "160 mm, centred"
+        },
+        {
+          "label": "Enclosure side walls",
+          "value": "100 mm apart"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "edgewise-elbow",
@@ -69,8 +117,8 @@
     "photo": "145020",
     "facts": [
       "Horizontal L profile",
-      "Continuous mitred folded flanges",
-      "310 mm dimension shown in reference"
+      "370 \u00d7 370 mm overall (supplier CAD)",
+      "200 mm legs from bend centre to cover end"
     ],
     "variants": [
       {
@@ -81,7 +129,25 @@
         "photo": "145020.jpg",
         "render": "edgewise-elbow.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        370,
+        183,
+        370
+      ],
+      "key": [
+        {
+          "label": "Leg, bend centre to cover end",
+          "value": "200 mm"
+        },
+        {
+          "label": "Section W \u00d7 H",
+          "value": "150 \u00d7 183 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "edgewise-offset",
@@ -89,7 +155,7 @@
     "photo": "145053",
     "facts": [
       "Horizontal Z profile",
-      "Three 310 mm dimensions shown in reference"
+      "310 mm offset; 592 mm overall (supplier CAD)"
     ],
     "variants": [
       {
@@ -100,16 +166,34 @@
         "photo": "145053.jpg",
         "render": "edgewise-offset.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        592,
+        183,
+        461
+      ],
+      "key": [
+        {
+          "label": "Offset",
+          "value": "310 mm"
+        },
+        {
+          "label": "Legs, bend centre to cover end",
+          "value": "200 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "edgewise-tee",
     "name": "Edgewise Tee",
     "photo": "145024",
     "facts": [
-      "Horizontal T branch",
-      "Raised central junction cover",
-      "Three open terminal stacks"
+      "Horizontal T branch; 759 \u00d7 658 mm overall",
+      "Raised junction housing 260 mm over rails",
+      "Measured from supplier CAD"
     ],
     "variants": [
       {
@@ -120,7 +204,33 @@
         "photo": "145024.jpg",
         "render": "edgewise-tee.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        759,
+        233,
+        657
+      ],
+      "key": [
+        {
+          "label": "Run overall",
+          "value": "759 mm"
+        },
+        {
+          "label": "Branch, run centre to cover end",
+          "value": "483 mm"
+        },
+        {
+          "label": "Junction housing",
+          "value": "260 mm wide over rails"
+        },
+        {
+          "label": "Housing raised by",
+          "value": "49 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "flatwise-elbow",
@@ -128,7 +238,7 @@
     "photo": "144835",
     "facts": [
       "Vertical L profile",
-      "Continuous recessed L-shaped side sheets"
+      "467 \u00d7 467 mm overall (supplier CAD)"
     ],
     "variants": [
       {
@@ -139,7 +249,25 @@
         "photo": "144835.jpg",
         "render": "flatwise-elbow.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        467,
+        467,
+        150
+      ],
+      "key": [
+        {
+          "label": "Leg, bend centre to cover end",
+          "value": "280 mm"
+        },
+        {
+          "label": "Section W \u00d7 H",
+          "value": "150 \u00d7 183 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "flatwise-offset",
@@ -147,7 +275,7 @@
     "photo": "144845",
     "facts": [
       "Vertical Z profile",
-      "Two continuous flatwise direction changes"
+      "300 mm offset; 750 mm overall (supplier CAD)"
     ],
     "variants": [
       {
@@ -158,7 +286,25 @@
         "photo": "144845.jpg",
         "render": "flatwise-offset.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        750,
+        483,
+        150
+      ],
+      "key": [
+        {
+          "label": "Offset",
+          "value": "300 mm"
+        },
+        {
+          "label": "Legs, bend centre to cover end",
+          "value": "280 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "flatwise-tee",
@@ -166,7 +312,7 @@
     "photo": "144849",
     "facts": [
       "Vertical T branch",
-      "Continuous T-shaped side profile"
+      "750 \u00d7 467 mm overall (supplier CAD)"
     ],
     "variants": [
       {
@@ -177,15 +323,34 @@
         "photo": "144849.jpg",
         "render": "flatwise-tee.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        750,
+        467,
+        150
+      ],
+      "key": [
+        {
+          "label": "Run overall",
+          "value": "750 mm"
+        },
+        {
+          "label": "Branch, run centre to cover end",
+          "value": "280 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "flange-end",
     "name": "Flange End",
     "photo": "144740",
     "facts": [
-      "Equipment mounting flange",
-      "Spread lugs with through-holes"
+      "353 \u00d7 213 mm mounting flange",
+      "Lugs fanned to ~80 mm pitch; earth L lug",
+      "Measured from supplier CAD"
     ],
     "variants": [
       {
@@ -196,7 +361,29 @@
         "photo": "144740.jpg",
         "render": "flange-end.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        213,
+        456,
+        377
+      ],
+      "key": [
+        {
+          "label": "Mounting flange",
+          "value": "353 \u00d7 213 mm"
+        },
+        {
+          "label": "Duct above flange",
+          "value": "180 mm"
+        },
+        {
+          "label": "Lug pitch",
+          "value": "\u2248 80 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "end-feed-box",
@@ -241,8 +428,8 @@
     "name": "Combination Elbow",
     "photo": "144930",
     "facts": [
-      "Combined horizontal and vertical route",
-      "Internal compound transition is schematic"
+      "Edgewise turn followed by flatwise rise",
+      "370 \u00d7 467 \u00d7 467 mm overall (supplier CAD)"
     ],
     "variants": [
       {
@@ -253,15 +440,37 @@
         "photo": "144930.jpg",
         "render": "combination-elbow.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        370,
+        467,
+        467
+      ],
+      "key": [
+        {
+          "label": "Edgewise leg",
+          "value": "200 mm"
+        },
+        {
+          "label": "Horizontal run to rise",
+          "value": "300 mm"
+        },
+        {
+          "label": "Flatwise rise",
+          "value": "280 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "reducer",
     "name": "Reducer",
     "photo": "145120",
     "facts": [
-      "Different end heights; sloping transition",
-      "800 mm overall study length"
+      "Top steps down 40 mm on a 45\u00b0 ramp; flat bottom",
+      "770 mm overall (supplier CAD)"
     ],
     "variants": [
       {
@@ -272,15 +481,42 @@
         "photo": "145120.jpg",
         "render": "reducer.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        770,
+        183,
+        150
+      ],
+      "key": [
+        {
+          "label": "Full section height",
+          "value": "183 mm"
+        },
+        {
+          "label": "Reduced section height",
+          "value": "143 mm"
+        },
+        {
+          "label": "Step",
+          "value": "40 mm on a 45\u00b0 ramp"
+        },
+        {
+          "label": "Ramp position",
+          "value": "350\u2013390 mm from full end"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "transposition",
     "name": "Phase Transposition Unit",
     "photo": "145038",
     "facts": [
-      "1100 mm overall study length",
-      "Wide central chamber; hidden crossings omitted"
+      "1070 mm overall (supplier CAD)",
+      "445 mm housing raised 60 mm; 260 mm wide",
+      "Internal phase crossings not modelled"
     ],
     "variants": [
       {
@@ -291,15 +527,37 @@
         "photo": "145038.jpg",
         "render": "transposition.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        1070,
+        244,
+        260
+      ],
+      "key": [
+        {
+          "label": "Housing length",
+          "value": "445 mm"
+        },
+        {
+          "label": "Housing width",
+          "value": "260 mm over rails"
+        },
+        {
+          "label": "Housing raised by",
+          "value": "60 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "expansion",
     "name": "Expansion Unit",
     "photo": "145132",
     "facts": [
-      "Two bolted hoods and corrugated centre",
-      "Catalogue: 1200 (+25 mm)",
+      "1197 mm overall (supplier CAD)",
+      "630 \u00d7 350 \u00d7 310 mm box with corrugated band",
       "Hidden flexible links omitted"
     ],
     "variants": [
@@ -311,7 +569,25 @@
         "photo": "145132.jpg",
         "render": "expansion.png"
       }
-    ]
+    ],
+    "cad": {
+      "size": [
+        1197,
+        313,
+        357
+      ],
+      "key": [
+        {
+          "label": "Box",
+          "value": "630 \u00d7 350 \u00d7 310 mm"
+        },
+        {
+          "label": "Corrugated band",
+          "value": "195 mm"
+        }
+      ],
+      "source": "From LINKK's factory 3D files (RD Assembly folder, 1 Jul 2026)"
+    }
   },
   {
     "slug": "tap-off",

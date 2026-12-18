@@ -10,6 +10,15 @@ for p in (OUT,BLENDS,REFS,RENDERS):p.mkdir(parents=True,exist_ok=True)
 ap=argparse.ArgumentParser();ap.add_argument('--only',default='');ap.add_argument('--render',action='store_true')
 ARGS=ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 H=1.84;W=1.5;PACK=.52;T=.022;R=None;M={}
+# Section measured from supplier SolidWorks STEP set "RD Assembly" (exported 2026-07-01), in dm:
+# 150 mm bars, cover plates at +/-75 mm, raised edge rails to +/-91.5 mm (183 mm overall), 150 mm wide.
+# 3P4W+50%: four 7.4 mm coated bars (0.2 mm gaps), a 3 mm earth bar and a 1.2 mm insulating sheet each side (ray-probed CAD).
+HB=1.5;CW=.75;RAIL=.165;TP=.95
+BARS=[(-.115,.029),(-.039,.029),(.037,.029),(.113,.029),(.167,.015)]  # (lateral centre, core half thickness); coat adds 0.8 mm -> CAD 7.4 mm bars
+EARTH_SLOT=.007  # earth bar is a bare 3 mm bar in the CAD (coat stays inside it)
+SHEETS=[(-.160,'Near'),(.190,'Far')]  # 1.2 mm side insulation sheets (CAD), lateral centres
+PALMS=[-.285,-.095,.095,.285,.445]  # spread terminal centres at the joint face
+CAD_NOTE='Rebuilt to supplier SolidWorks STEP dimensions (RD Assembly, 2026-07-01); internal details representative'
 
 def clear():
  global R,M
@@ -82,54 +91,95 @@ def sweep(name,path,profile,p,mat='steel',plane='xy',bevel=.006):
   for j in range(n):faces.append((k*n+j,k*n+(j+1)%n,(k+1)*n+(j+1)%n,(k+1)*n+j))
  return mesh(name,vs,faces,p,mat,bevel)
 
-def coat(path,u,h,p,plane):
- ps,fs=frames(path,plane);outer=rect(u-.043,u+.043,-h/2,h/2);inner=rect(u-.035,u+.035,-h/2+.008,h/2-.008);vs=[];faces=[]
+def stadium(u,hw,hh,n=6):
+ # Bar section as in the supplier CAD: flat faces with fully rounded top and bottom edges.
+ r=min(hw,hh);top=[(u+r*math.cos(math.pi*k/n),hh-r+r*math.sin(math.pi*k/n)) for k in range(n+1)]
+ return top+[(u+r*math.cos(math.pi+math.pi*k/n),-hh+r+r*math.sin(math.pi+math.pi*k/n)) for k in range(n+1)]
+
+def coat(path,u,h,p,plane,hw=.035):
+ ps,fs=frames(path,plane);outer=stadium(u,hw+.008,h/2);inner=stadium(u,hw,h/2-.008);N=len(outer);S=2*N;vs=[];faces=[]
  for c,(a,b) in zip(ps,fs):vs.extend(c+a*x+b*y for x,y in outer+inner)
  for k in range(len(ps)-1):
-  for j in range(4):
-   jj=(j+1)%4;faces.extend([(k*8+j,k*8+jj,(k+1)*8+jj,(k+1)*8+j),(k*8+4+j,(k+1)*8+4+j,(k+1)*8+4+jj,k*8+4+jj)])
+  for j in range(N):
+   jj=(j+1)%N;faces.extend([(k*S+j,k*S+jj,(k+1)*S+jj,(k+1)*S+j),(k*S+N+j,(k+1)*S+N+j,(k+1)*S+N+jj,k*S+N+jj)])
  for k in (0,len(ps)-1):
-  for j in range(4):faces.append((k*8+j,k*8+(j+1)%4,k*8+4+(j+1)%4,k*8+4+j))
- return mesh('Thin hollow epoxy coat',vs,faces,p,'epoxy',.001)
+  for j in range(N):faces.append((k*S+j,k*S+(j+1)%N,k*S+N+(j+1)%N,k*S+N+j))
+ return mesh('Thin hollow epoxy coat',vs,faces,p,'epoxy',0)
 
-def cover(s,h):
- pts=[(-.75,h/2+.105),(-.61,h/2+.105),(-.61,h/2),(.61,h/2),(.61,h/2+.105),(.75,h/2+.105),(.75,h/2+.127),(.588,h/2+.127),(.588,h/2+.022),(-.588,h/2+.022),(-.588,h/2+.127),(-.75,h/2+.127)]
+def cover(s,h,half=CW):
+ # Flat cover plate with an inverted-U stiffening rail folded along each edge (CAD section).
+ pl=h/2+.005;r=h/2+RAIL;i=half-.24;t=.015  # CAD: plate 75.5-77.0 mm from centre
+ pts=[(-half,pl+.01),(-half,r),(-i,r),(-i,pl+t),(i,pl+t),(i,r),(half,r),(half,pl+.01),(half-t,pl+.01),(half-t,r-t),(i+t,r-t),(i+t,pl),(-i-t,pl),(-i-t,r-t),(-half+t,r-t),(-half+t,pl+.01)]
  return [(a,b*s) for a,b in pts]
 
-def terminal(end,neighbor,plane,p,h=H):
- end=Vector(end);d=(end-Vector(neighbor)).normalized();n=Vector((-d.y,d.x,0)) if plane=='xy' else Vector((0,1,0));b=Vector((0,0,1)) if plane=='xy' else d.cross(n).normalized()
- if plane=='xy' and (n.y<-.1 or (abs(n.y)<.1 and n.x<0)):n=-n
- for i in range(5):
-  inner=(i-2)*.094;outer=(i-2)*.15;cs=[end-d*.06+n*inner,end+d*.18+n*inner,end+d*.39+n*outer,end+d*.82+n*outer];vs=[]
-  for c in cs:vs.extend([c-n*.036-b*(h-.12)/2,c+n*.036-b*(h-.12)/2,c+n*.036+b*(h-.12)/2,c-n*.036+b*(h-.12)/2])
-  fs=[(3,2,1,0),(12,13,14,15)]
-  for k in range(3):
-   for j in range(4):fs.append((4*k+j,4*k+(j+1)%4,4*(k+1)+(j+1)%4,4*(k+1)+j))
-  mesh(f'Blade {i+1} plated spread terminal',vs,fs,p,'silver',.009)
+def obox(name,c,axes,half,p,mat='steel',bevel=.002):
+ c=Vector(c);ax=[Vector(a).normalized()*h for a,h in zip(axes,half)];vs=[c+sx*ax[0]+sy*ax[1]+sz*ax[2] for sx in (-1,1) for sy in (-1,1) for sz in (-1,1)]
+ return mesh(name,vs,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],p,mat,bevel)
 
-def route(path,plane='xy',prefix='',h=H,ends=True,conductors=True):
- top=group(prefix+'Upper folded cover',delta=(0,0,.8));bot=group(prefix+'Lower folded cover',delta=(0,0,-.8))
- sweep('Continuous folded upper profile',path,cover(1,h),top,plane=plane);sweep('Continuous folded lower profile',path,cover(-1,h),bot,plane=plane)
- for s in (-1,1):
-  p=group(prefix+('Near' if s<0 else 'Far')+' recessed side skin',delta=(0,s*.85,0));sweep('Recessed side sheet',path,rect(s*PACK/2-T/2,s*PACK/2+T/2,-h/2,h/2),p,plane=plane)
+def end_normal(path,plane,last=True):
+ return frames(path,plane)[1][-1 if last else 0][0].normalized()
+
+def terminal(end,neighbor,plane,p,h=HB,n=None):
+ # Bars leave the 38 mm pack, fan out over ~30 mm and finish as flat plated palms (~19 mm pitch).
+ end=Vector(end);d=(end-Vector(neighbor)).normalized()
+ if n is None:n=Vector((-d.y,d.x,0)) if plane=='xy' else Vector((0,1,0))
+ n=Vector(n).normalized();b=d.cross(n).normalized();hh=h/2-.02
+ for i,((u,hw),palm) in enumerate(zip(BARS,PALMS)):
+  # CAD (plan section): bars run straight ~9 mm past the housing, S-bend out over ~20 mm, then straight palms.
+  cs=[end+n*u,end+d*.09+n*u,end+d*.19+n*(u+palm)/2,end+d*.29+n*palm,end+d*(TP-.05)+n*palm];vs=[];K=len(cs)
+  prof=stadium(0,hw,h/2);N=len(prof)  # CAD palms: 6 mm (earth 3 mm) plates, full 150 mm height, rounded edges
+  for c in cs:vs.extend([c+n*x+b*y for x,y in prof])
+  fs=[tuple(reversed(range(N))),tuple((K-1)*N+j for j in range(N))]
+  for k in range(K-1):
+   for j in range(N):fs.append((N*k+j,N*k+(j+1)%N,N*(k+1)+(j+1)%N,N*(k+1)+j))
+  mesh(('Earth palm (50%)' if i==4 else f'Bar {i+1} plated palm'),vs,fs,p,'silver',0)
+ # CAD: 1.5 mm side guards start 4.5 mm inside the housing and fold back in to the bar pack there.
+ for g,ret in ((-.43,-.17),(.48,.21)):
+  obox('Terminal side guard',end+d*(TP-.045)/2+n*g,(d,n,b),((TP+.045)/2,.0075,h/2+RAIL),p,'steel')
+  obox('Terminal guard return',end-d*.045+n*(g+ret)/2,(d,n,b),(.0075,abs(g-ret)/2,h/2+RAIL),p,'steel')
+
+def covers(path,plane,h,prefix='',sides=(1,-1),half=CW,bolts=True,axis=(0,0,1)):
+ out={}
+ for s in sides:
+  g=group(prefix+('Upper' if s>0 else 'Lower')+' folded cover',delta=tuple(.8*s*c for c in axis));out[s]=g
+  sweep('Cover plate with folded edge rails',path,cover(s,h,half),g,plane=plane,bevel=.003)
+  for lo,hi in ((-.34,-.166),(.196,.35)):sweep('Insulating strip',path,[(a,b*s) for a,b in rect(lo,hi,h/2-.007,h/2+.005)],g,'black',plane,0)  # CAD: 1.2 mm pads beside the bar pack only
+  for lo,hi in ((-.185,-.154),(.184,.215)):sweep('Pad fillet over side sheet',path,[(a,b*s) for a,b in rect(lo,hi,h/2-.022,h/2-.007)],g,'black',plane,0)  # CAD: side sheets curl out into the pads
+ if not bolts:return out
  ps,_=frames(path,plane)
  for a,b in zip(ps,ps[1:]):
   d=(b-a).normalized();length=(b-a).length;n=Vector((-d.y,d.x,0)) if plane=='xy' else Vector((0,1,0));up=Vector((0,0,1)) if plane=='xy' else d.cross(n)
   for t in [.20,length-.20]+([length/2] if length>3 else []):
+   if not 0<t<length:continue
    for side in (-1,1):
-    for s,g in [(1,top),(-1,bot)]:bolt(g,a+d*t+n*side*.18+up*s*(h/2+.034),up*s,.022)
-  for t in (.13,.36,.58):
-   if t>=length:continue
-   for base,sign in [(a,1),(b,-1)]:
-    for side in (-1,1):cyl('Rail fixing recess',.018,.003,base+d*t*sign+n*.46*side+up*(h/2+.025),top,'black',up,16)
- if conductors:
-  for i in range(5):
-   u=(i-2)*.094;c=group(prefix+f'Conductor {i+1}','conductor',(0,(i-2)*.25,0),'Continuous schematic route; ordered section and phase assignment unverified.','Copper / aluminium core')
-   sweep('Conductor core',path,rect(u-.035,u+.035,-h/2+.095,h/2-.095),c,'core',plane,.002)
-   p=group(prefix+f'Epoxy coating {i+1}','insulation',(0,(i-2)*.34,.28),material='Thin epoxy coating');coat(path,u,h-.17,p,plane)
+    for s,g in out.items():bolt(g,a+d*t+n*side*.25+up*s*(h/2+.02),up*s,.022)
+ return out
+
+def bars(path,plane,h,prefix=''):
+ for i,(u,hw) in enumerate(BARS):
+  earth=i==4;c=group(prefix+('Earth bar (50%)' if earth else f'Conductor {i+1}'),'conductor',(0,(i-2)*.25,0),'3P4W+50% arrangement per supplier CAD; phase order not stated.','Copper / aluminium core')
+  sweep('Conductor core',path,stadium(u,hw,h/2-.003),c,'core',plane,0)  # CAD: coated bars reach the cover plate (75.5 mm)
+  e=group(prefix+('Earth bar coating' if earth else f'Epoxy coating {i+1}'),'insulation',(0,(i-2)*.34,.28),material='Thin epoxy coating');coat(path,u,h+.01,e,plane,EARTH_SLOT if earth else hw)
+ for u,side in SHEETS:
+  g=group(prefix+side+' side insulation sheet','insulation',(0,1.0 if u>0 else -1.0,0),'1.2 mm insulating sheet along the bar pack (supplier CAD).','Insulating sheet')
+  sweep('Side insulation sheet',path,rect(u-.006,u+.006,-h/2+.022,h/2-.022),g,'epoxy',plane,0)
+
+def route(path,plane='xy',prefix='',h=HB,ends=True,conductors=True,sides=(1,-1),walls=False):
+ covers(path,plane,h,prefix,sides)
+ if walls:
+  for s in (-1,1):
+   p=group(prefix+('Near' if s<0 else 'Far')+' enclosure side wall',delta=(0,s*.85,0));sweep('Plug-in enclosure side wall',path,rect(s*.5-.01,s*.5+.01,-h/2,h/2),p,plane=plane)
+ if conductors:bars(path,plane,h,prefix)
  if ends:
-  for end,near,label in [(path[0],path[1],'A'),(path[-1],path[-2],'B')]:
-   p=group(prefix+'Terminal stack '+label,'connection',tuple((Vector(end)-Vector(near)).normalized()*.5),material='Tin / silver plated contacts');terminal(end,near,plane,p,h)
+  for end,near,last,label in [(path[0],path[1],False,'A'),(path[-1],path[-2],True,'B')]:
+   p=group(prefix+'Terminal stack '+label,'connection',tuple((Vector(end)-Vector(near)).normalized()*1.0),material='Tin / silver plated contacts');terminal(end,near,plane,p,h,end_normal(path,plane,last))
+
+def turn(before,angle=math.pi/2):
+ # Rotate newly created assembly groups about the world Z axis, keeping explode directions.
+ c,s=math.cos(angle),math.sin(angle)
+ for o in set(bpy.context.scene.objects)-before:
+  if o.parent==R:
+   o.rotation_euler.z+=angle;dx,dy,dz=o['delta'];o['delta']=[c*dx-s*dy,s*dx+c*dy,dz]
 
 def prism(name,poly,z,thick,p,mat='steel',plane='xy'):
  n=len(poly);vs=[(a,b,z+s*thick/2) if plane=='xy' else (a,z+s*thick/2,b) for s in (-1,1) for a,b in poly]
@@ -140,17 +190,19 @@ def warning(p,loc,size=(.65,.34)):
  mesh('Hazard triangle',[(x-w*.41,y-h*.32,z+.008),(x-w*.11,y-h*.32,z+.008),(x-w*.26,y+h*.16,z+.008)],[(0,1,2)],p,'red',0)
  for i in range(3):box('Label text line',(w*.42,.012,.002),(x+w*.15,y-i*.04,z+.008),p,'black',0)
 
-def straight(length=10,plug=False,packs=1):
- length-=1.64  # Specified overall length includes the two 82 mm contact projections.
+def straight(length=19.7,plug=False,packs=1):
+ length-=2*TP  # Overall length includes both plated terminal projections (CAD: ~95-100 mm each).
  for i in range(packs):
-  before=set(bpy.context.scene.objects);route([(-length/2,0,0),(length/2,0,0)],prefix=f'Pack {i+1} · ' if packs>1 else '')
+  before=set(bpy.context.scene.objects);route([(-length/2,0,0),(length/2,0,0)],prefix=f'Pack {i+1} · ' if packs>1 else '',walls=plug)
   for o in set(bpy.context.scene.objects)-before:
    if o.parent==R:o.location.y+=(i-(packs-1)/2)*1.50
  if plug:
-  for x in (-3,3):
-   p=group('Plug-in outlet '+str(x*100)+' mm','protection',(0,0,.5),material='Moulded outlet and metal shutter');box('Blue outlet block',(.86,.57,.08),(x,0,H/2+.07),p,'blue')
-   for j in range(5):box('Contact access slot',(.08,.10,.009),(x+(j-2)*.13,0,H/2+.116),p,'black')
-   box('Closed hinged shutter',(1.05,1.05,.045),(x,0,H/2+.16),p);cyl('Shutter hinge',.026,1,(x-.52,0,H/2+.16),p,'silver',(0,1,0));warning(p,(x,0,H/2+.189))
+  # CAD: one 160 mm outlet window centred on the 1170 mm length; bars jog out to contact jaws there.
+  p=group('Plug-in outlet','protection',(0,0,1.35),material='Moulded outlet and metal shutter');box('Blue outlet block',(1.6,.96,.10),(0,0,HB/2+.07),p,'blue')
+  for j in range(5):box('Contact access slot',(.10,.12,.009),((j-2)*.26,0,HB/2+.125),p,'black')
+  box('Closed hinged shutter',(1.62,1.0,.03),(0,0,HB/2+.15),p);cyl('Shutter hinge',.022,.98,(-.80,0,HB/2+.15),p,'silver',(0,1,0));warning(p,(.1,0,HB/2+.168),(.6,.34))
+  p=group('Outlet contact jaws','connection',(0,0,1.05),'Bars spread to the walls inside the outlet window (CAD plan section).','Plated contacts')
+  for y in (-.42,-.30,.26,.34,.42):box('Contact jaw',(1.6,.03,HB-.1),(0,y,0),p,'silver',.003)
 
 def hood(p,loc,size):
  x,y,z=loc;l,w,h=size;box('Removable hood top',(l,w,T),(x,y,z+h/2),p)
@@ -163,41 +215,36 @@ def hood_end(p,x,w,h):
  for s in (-1,1):box('Hood end side infill',(T,(w-PACK)/2,h),(x,s*(w+PACK)/4,0),p)
  for s in (-1,1):box('Hood end upper lower infill',(T,PACK,(h-H)/2),(x,0,s*(h+H)/4),p)
 
+def raised_housing(p,x0,x1,top,slopes,half,wall):
+ # Housing along +x with walls at +/-wall, top raised by `top` (dm) over the flat part; slopes: (start,end) 45-degree ramps.
+ lo,hi=HB/2,HB/2+top;s0,s1=slopes
+ path=([(x0,0,0),(x0+.25,0,0),(x0+.25+top,0,top)] if s0 else [(x0,0,top)])+([(x1-.25-top,0,top),(x1-.25,0,0),(x1,0,0)] if s1 else [(x1,0,top)])
+ sweep('Raised housing top with edge rails',path,cover(1,HB,half),p,plane='xz',bevel=.003)
+ sweep('Housing bottom with edge rails',[(x0,0,0),(x1,0,0)],cover(-1,HB+.03,half),p,plane='xz',bevel=.003)
+ poly=[(x0,-lo),(x1,-lo)]+([(x1,lo),(x1-.25,lo),(x1-.25-top,hi)] if s1 else [(x1,hi)])+([(x0+.25+top,hi),(x0+.25,lo),(x0,lo)] if s0 else [(x0,hi)])
+ for s in (-1,1):prism('Housing side wall',poly,s*wall,T,p,plane='xz')
+
 def tee(flat=False):
- a=3.2;b=3.1
  if flat:
-  poly=[(-a,-H/2),(a,-H/2),(a,H/2),(H/2,H/2),(H/2,b),(-H/2,b),(-H/2,H/2),(-a,H/2)]
-  for s in (-1,1):p=group(('Near' if s<0 else 'Far')+' continuous T side',delta=(0,s*.8,0));prism('T-shaped side sheet',poly,s*PACK/2,T,p,plane='xz')
-  for j,aa in enumerate(poly):
-   bb=poly[(j+1)%len(poly)]
-   if (aa[0]==bb[0] and abs(aa[0])==a) or aa[1]==bb[1]==b:continue
-   p=group(f'Folded T edge {j}',delta=(0,0,.6 if aa[1]+bb[1]>0 else -.6));va=Vector((aa[0],0,aa[1]));vb=Vector((bb[0],0,bb[1]));d=vb-va
-   o=box('Perimeter flange',(d.length,1.5,T),(va+vb)/2,p);o.rotation_euler.y=-math.atan2(d.z,d.x)
-   for s in (-1,1):o=box('Flange return',(d.length,T,.09),(va+vb)/2+Vector((0,s*.72,0)),p);o.rotation_euler.y=-math.atan2(d.z,d.x)
-  paths=[[(-a,0,0),(a,0,0)],[(0,0,0),(0,0,b)]];ends=[(-a,0,0),(a,0,0),(0,0,b)];plane='xz'
- else:
-  poly=[(-a,-.75),(a,-.75),(a,.75),(.75,.75),(.75,b),(-.75,b),(-.75,.75),(-a,.75)]
-  for s in (-1,1):
-   p=group(('Upper' if s>0 else 'Lower')+' T cover',delta=(0,0,s*.8));prism('T-shaped cover',poly,s*H/2,T,p)
-   for j,aa in enumerate(poly):
-    bb=poly[(j+1)%len(poly)]
-    if (aa[0]==bb[0] and abs(aa[0])==a) or aa[1]==bb[1]==b:continue
-    va=Vector((*aa,s*(H/2+.06)));vb=Vector((*bb,s*(H/2+.06)));o=box('Folded perimeter lip',((vb-va).length,T,.12),(va+vb)/2,p);o.rotation_euler.z=math.atan2(vb.y-va.y,vb.x-va.x)
-  poly=[(-a,-PACK/2),(a,-PACK/2),(a,PACK/2),(PACK/2,PACK/2),(PACK/2,b),(-PACK/2,b),(-PACK/2,PACK/2),(-a,PACK/2)];p=group('Recessed T side skins',delta=(0,-.8,0))
-  for j,aa in enumerate(poly):
-   bb=poly[(j+1)%len(poly)]
-   if (aa[0]==bb[0] and abs(aa[0])==a) or aa[1]==bb[1]==b:continue
-   va=Vector((*aa,0));vb=Vector((*bb,0));o=box('T side skin',((vb-va).length,T,H),(va+vb)/2,p);o.rotation_euler.z=math.atan2(vb.y-va.y,vb.x-va.x)
-  p=group('Raised central tee cover',delta=(0,0,1.2))
-  box('Raised tee top',(2.65,2.05,T),(0,.40,H/2+.24),p)
-  for s in (-1,1):
-   a1=Vector((s*1.325,.40,H/2+.24));b1=Vector((s*1.62,.40,H/2));d=b1-a1;o=box('Tee sloping cover transition',(d.length,2.05,T),(a1+b1)/2,p);o.rotation_euler.y=-math.atan2(d.z,d.x)
-  for y in (-.625,1.425):box('Tee raised cover return',(2.65,T,.24),(0,y,H/2+.12),p)
-  paths=[[(-a,0,0),(a,0,0)],[(0,0,0),(0,b,0)]];ends=[(-a,0,0),(a,0,0),(0,b,0)];plane='xy'
- for i in range(5):
-  p=group(f'T branch conductor {i+1}','conductor',(0,(i-2)*.25,0),'Branch connection is schematic; internal joint is not visible.','Insulated conductor')
-  for path in paths:sweep('Schematic T conductor',path,rect((i-2)*.094-.04,(i-2)*.094+.04,-H/2+.09,H/2-.09),p,'epoxy',plane)
- for i,end in enumerate(ends):p=group(f'Terminal stack {i+1}','connection',tuple(Vector(end).normalized()*.5),material='Plated contact');terminal(end,(0,0,0),plane,p)
+  # CAD FWT: 150 mm wide, run 750 mm and branch 467 mm overall; plain T, no raised housing.
+  a=b=2.8;run=[(-a,0,0),(a,0,0)];route(run,'xz',sides=(-1,))
+  covers([(-a,0,0),(-CW,0,0)],'xz',HB,'Run left ',(1,));covers([(CW,0,0),(a,0,0)],'xz',HB,'Run right ',(1,))
+  branch=[(0,0,CW),(0,0,b)];covers(branch,'xz',HB,'Branch ',axis=(-1,0,0))
+  stem=[(0,0,0),(0,0,b)];bars(stem,'xz',HB,'Branch ')
+  p=group('Branch terminal stack','connection',(0,0,1.0),material='Tin / silver plated contacts');terminal((0,0,b),(0,0,0),'xz',p,HB,end_normal(stem,'xz'))
+  return
+ # CAD EWT: run 759 mm overall; branch 483 mm from run centre to cover end; junction housing
+ # 160 mm between walls (260 mm over rails) raised 49 mm, ramping down 45 degrees before the branch duct.
+ a=2.85;b=4.87;run=[(-a,0,0),(a,0,0)];route(run)
+ stem=[(0,0,0),(0,b,0)];covers([(0,3.43,0),(0,b,0)],'xy',HB,'Branch ');bars(stem,'xy',HB,'Branch ')
+ p=group('Branch terminal stack','connection',(0,1.0,0),material='Tin / silver plated contacts');terminal((0,b,0),(0,0,0),'xy',p,HB,end_normal(stem,'xy'))
+ before=set(bpy.context.scene.objects);p=group('Raised junction housing',delta=(0,0,1.0),desc='Junction housing measured from supplier CAD; internal joint representative.')
+ raised_housing(p,-.475,3.43,.49,(False,True),1.3,.8)
+ for x in (.3,1.3,2.3):
+  for y in (-.5,.5):bolt(p,(x,y,HB/2+.49+.02))
+ turn(before)
+ p=group('Housing end plate',delta=(0,.6,0))
+ for s in (-1,1):box('End plate',(.6,T,HB),(s*.5,3.43,0),p)
 
 def end_cover():
  p=group('Folded end cap',delta=(-.5,0,0))
@@ -209,24 +256,29 @@ def end_cover():
  for yy in (-.425,.425):box('Insert fold',(.14,T,H-.05),(.62,yy,0),p,'edge')
 
 def flange(cable=False):
- route([(0,0,0),(0,0,2.6)],'xz',ends=False);p=group('Upper terminal stack','connection',(0,0,.6),material='Plated contacts');terminal((0,0,2.6),(0,0,0),'xz',p)
- p=group('Equipment mounting flange',delta=(0,0,-.4));o=box('Mounting flange',(H+.75,2,.06),(0,0,0),p);subtract(o,box('throat',(H,PACK,1),(0,0,0),p,'black',0))
- for x in (-1.05,1.05):
-  for y in (-.8,0,.8):drill(o,(x,y,0),.05);bolt(p,(x,y,.045))
- p=group('Spread drilled lugs','connection',(0,0,-.7),material='Plated terminals')
- for i in range(5):
-  y=(i-2)*.29;o=box(f'Cable lug {i+1}',(1.15,.07,1.7),(0,y,-.90),p,'silver')
-  for x in (-.32,.32):
-   for z in (-1.30,-.82):drill(o,(x,y,z),.075,.3,(0,1,0))
+ # CAD FE: duct rises 180 mm above a 353 x 213 mm flange; four lugs fan out to ~80 mm pitch below,
+ # the half-size earth bar turns out sideways to its own L lug.
+ duct=[(0,0,.05),(0,0,1.85)];route(duct,'xz',ends=False);p=group('Upper terminal stack','connection',(0,0,1.2),material='Plated contacts');terminal((0,0,1.85),(0,0,0),'xz',p,HB,end_normal(duct,'xz'))
+ p=group('Equipment mounting flange',delta=(0,0,-1.1));o=box('Mounting flange',(2.13,3.53,.05),(0,0,0),p);subtract(o,box('throat',(HB+.05,.42,1),(0,0,0),p,'black',0))
+ for x in (-.85,.85):
+  for y in (-1.45,-.75,.75,1.45):drill(o,(x,y,0),.05);bolt(p,(x,y,.04))
+ p=group('Spread drilled lugs','connection',(0,0,-1.5),material='Plated terminals')
+ for (u,hw),y in zip(BARS[:4],(-1.22,-.40,.40,1.18)):
+  o=sweep('Fanned cable lug',[(u,0,-.03),(u,0,-.10),(y,0,-.70),(y,0,-1.75)],rect(-.75,.75,-hw-.008,hw+.008),p,'silver','xz',.004);o.rotation_euler.z=math.pi/2
+ o=sweep('Earth L lug (50%)',[(.16,0,-.03),(.16,0,-.08),(1.98,0,-.08),(1.98,0,-1.75)],rect(-.75,.75,-.022,.022),p,'silver','xz',.004);o.rotation_euler.z=math.pi/2
+ bpy.context.view_layer.update()
+ for y in (-1.22,-.40,.40,1.18,1.98):
+  for x in (-.35,.35):
+   for z in (-1.50,-1.05):cyl('Lug hole',.065,.1,(x,y,z),p,'black',(0,1,0),20)
  if cable:
-  p=group('Cable termination box',delta=(0,-.7,0));box('Box base',(3.8,3.2,T),(0,0,-4.15),p)
-  for s in (-1,1):box('Box side',(T,3.2,4.1),(s*1.9,0,-2.1),p)
+  p=group('Cable termination box',delta=(0,-.7,0));box('Box base',(3.0,4.8,T),(0,0,-4.15),p)
+  for s in (-1,1):box('Box side',(T,4.8,4.1),(s*1.5,0,-2.1),p)
   for s in (-1,1):
-   p=group(('Front' if s<0 else 'Rear')+' removable panel',delta=(0,s*.85,0));box('Removable panel',(3.8,T,4.1),(0,s*1.6,-2.1),p)
-   for x in (-1.65,1.65):
-    for z in (-3.85,-2.1,-.35):bolt(p,(x,s*1.625,z),(0,s,0))
-  p=group('Cable box top',delta=(0,0,.5));o=box('Top sheet',(3.8,3.2,T),(0,0,-.05),p);subtract(o,box('throat',(H,PACK,.5),(0,0,0),p,'black',0))
-  for s in (-1,1):box('Neck reinforcing angle',(H+.9,.04,.20),(0,s*.85,.08),p)
+   p=group(('Front' if s<0 else 'Rear')+' removable panel',delta=(0,s*.85,0));box('Removable panel',(3.0,T,4.1),(0,s*2.4,-2.1),p)
+   for x in (-1.25,1.25):
+    for z in (-3.85,-2.1,-.35):bolt(p,(x,s*2.425,z),(0,s,0))
+  p=group('Cable box top',delta=(0,0,.5));o=box('Top sheet',(3.0,4.8,T),(0,0,-.05),p);subtract(o,box('throat',(HB+.05,.42,.5),(0,0,0),p,'black',0))
+  for s in (-1,1):box('Neck reinforcing angle',(2.4,.04,.20),(0,s*.85,.08),p)
 
 def wall_flange():
  for s in (-1,1):
@@ -235,25 +287,48 @@ def wall_flange():
   for y,z in [(s*1.23,-1.32),(s*.33,-1.32),(s*1.23,0),(s*1.23,1.32),(s*.33,1.32)]:drill(o,(0,y,z),.075,.3,(1,0,0))
 
 def reducer():
- route([(-3.18,0,-.22),(-.4,0,-.22)],h=1.4,ends=False);route([(.4,0,0),(3.18,0,0)],ends=False);p=group('Sloped reducer transition',delta=(0,0,.6))
- for s in (-1,1):
-  a=Vector((-.4,0,-.22+s*.7));b=Vector((.4,0,s*H/2));d=b-a;o=box('Sloped cover',(d.length,1.5,T),(a+b)/2,p);o.rotation_euler.y=-math.atan2(d.z,d.x)
- for s in (-1,1):prism('Reducer side',[(-.4,-.92),(.4,-.92),(.4,.92),(-.4,.48)],s*PACK/2,T,p,plane='xz')
- for end,near,h in [((-3.18,0,-.22),(0,0,-.22),1.4),((3.18,0,0),(0,0,0),H)]:p=group('Reducer plated end','connection',tuple((Vector(end)-Vector(near)).normalized()*.5),material='Plated contact');terminal(end,near,'xy',p,h)
+ # CAD RD: 770 mm overall; bottom stays flat, top steps down 40 mm on a 45-degree ramp
+ # placed 350-390 mm along; reduced end carries 110 mm bars.
+ lo=HB-.4;route([(-2.9,0,0),(-.55,0,0)],ends=False);route([(.25,0,-.2),(2.9,0,-.2)],h=lo,ends=False,prefix='Reduced · ')
+ p=group('Sloped reducer transition',delta=(0,0,.6))
+ sweep('Sloped cover with edge rails',[(-.55,0,0),(-.35,0,0),(.05,0,-.4),(.25,0,-.4)],cover(1,HB),p,plane='xz',bevel=.003)
+ sweep('Transition lower cover',[(-.55,0,0),(.25,0,0)],cover(-1,HB),p,plane='xz',bevel=.003)
+ poly=[(-.55,-.73),(.25,-.73),(.25,.33),(.05,.33),(-.35,.73),(-.55,.73)]
+ for i,(u,hw) in enumerate(BARS):
+  c=group('Transition '+('earth bar' if i==4 else f'conductor {i+1}'),'conductor',(0,(i-2)*.25,0),'Height change inside the reducer; shape representative.','Copper / aluminium core');prism('Stepped bar',poly,u,2*hw+.016,c,'epoxy','xz')
+ for path,h,last,label in [([(-2.9,0,0),(0,0,0)],HB,False,'full height'),([(0,0,-.2),(2.9,0,-.2)],lo,True,'reduced')]:
+  end=path[0] if not last else path[-1];near=path[1] if not last else path[0]
+  p=group('Reducer plated end · '+label,'connection',tuple((Vector(end)-Vector(near)).normalized()*1.0),material='Plated contact');terminal(end,near,'xy',p,h,end_normal(path,'xy',last))
 
 def specialist(expansion=False):
- half=5.18 if expansion else 4.68;route([(-half,0,0),(-2.65,0,0)],ends=False,conductors=False);route([(2.65,0,0),(half,0,0)],ends=False,conductors=False)
- for s in (-1,1):p=group('Specialist terminal','connection',(s*.5,0,0),material='Plated contact');terminal((s*half,0,0),(0,0,0),'xy',p)
  if expansion:
-  for s in (-1,1):p=group(('Left' if s<0 else 'Right')+' expansion hood',delta=(s*.6,0,.5));hood(p,(s*1.55,0,0),(2.72,2.75,2.50));hood_end(p,s*2.91,2.75,2.50)
-  p=group('Corrugated centre','protection',(0,-.8,0),'Exterior corrugation only; hidden flexible links omitted.','Unverified flexible cover material')
-  for x in (-.24,-.12,0,.12,.24):
-   for y in (-1.36,1.36):box('Side rib',(.07,.06,2.45),(x,y,0),p,'black')
-   for z in (-1.24,1.24):box('Upper lower rib',(.07,2.75,.07),(x,0,z),p,'black')
- else:
-  p=group('Wide transposition chamber',delta=(0,0,.8),desc='Exterior only; phase crossings cannot be derived from the photograph.');hood(p,(0,0,0),(5.3,2.6,2.25))
-  for s in (-1,1):hood_end(p,s*2.65,2.6,2.25)
-  for s in (-1,1):box('Lower chamber flange',(5.3,.22,.06),(0,s*1.33,-1.12),p)
+  # CAD expansion unit: 1197 mm overall; one 630 x 350 x 310 mm box with a corrugated band
+  # (495-690 mm) on all four faces; bars run straight through.
+  half=5.035;route([(-half,0,0),(half,0,0)],sides=());covers([(-half,0,0),(-3.15,0,0)],'xy',HB,'Left ');covers([(3.15,0,0),(half,0,0)],'xy',HB,'Right ')
+  for s,(x0,x1) in [(-1,(-3.15,-1.05)),(1,(.9,3.15))]:
+   p=group(('Left' if s<0 else 'Right')+' expansion box half',delta=(s*.6,0,.5));l=x1-x0;cx=(x0+x1)/2
+   for z in (-1.5,1.5):box('Box top / bottom',(l,3.5,T),(cx,0,z),p,bevel=.03)
+   for y in (-1.75,1.75):box('Box side',(l,T,3.0),(cx,y,0),p,bevel=.03)
+   xe=x0 if s<0 else x1
+   for y in (-1,1):box('Box end plate',(T,1.5,3.0),(xe,y*1.0,0),p)
+   for z in (-1,1):box('Box end plate',(T,.5,.7),(xe,0,z*1.15),p)
+   for x in (cx-l*.3,cx+l*.3):
+    for y in (-1.2,1.2):bolt(p,(x,y,1.52))
+  p=group('Corrugated expansion band','protection',(0,-.8,0),'Corrugated band measured from supplier CAD; internal flexible links omitted.','Unverified flexible cover material')
+  for k in range(7):
+   x=-1.05+.14+k*.27
+   for z in (-1.5,1.5):box('Corrugation rib',(.13,3.5,.08),(x,0,z),p,'black',.02)
+   for y in (-1.75,1.75):box('Corrugation rib',(.13,.08,3.0),(x,y,0),p,'black',.02)
+  return
+ # CAD PTU: 1070 mm overall; 445 mm housing, 260 mm wide over rails, top raised 60 mm on
+ # 45-degree ramps; bottom flush with the duct. Phase crossings are hidden and not modelled.
+ half=4.4;route([(-half,0,0),(half,0,0)],sides=());covers([(-half,0,0),(-2.225,0,0)],'xy',HB,'Left ');covers([(2.225,0,0),(half,0,0)],'xy',HB,'Right ')
+ p=group('Transposition housing',delta=(0,0,.8),desc='Exterior measured from supplier CAD; internal phase crossings not modelled.')
+ raised_housing(p,-2.225,2.225,.6,(True,True),1.3,.85)
+ for s in (-1,1):
+  for y in (-.55,.55):box('Housing end plate',(T,.6,HB),(s*2.225,y,0),p)
+ for x in (-1.1,0,1.1):
+  for y in (-.75,.75):bolt(p,(x,y,HB/2+.6+.02))
 
 def helix(p,loc):
  c=Vector(loc);curve=bpy.data.curves.new('Helical spring','CURVE');curve.dimensions='3D';curve.bevel_depth=.022;curve.bevel_resolution=3;s=curve.splines.new('POLY');s.points.add(240)
@@ -343,9 +418,9 @@ def ip_assembly(outdoor=False):
  p=group('Upper joint cover',delta=(0,0,.85));box('Joint cover',(3.7,2.10,.04),(0,0,H/2+.15),p);warning(p,(0,0,H/2+.174),(.86,.43))
  for x in (-1.5,1.5):
   for y in (-.64,.64):bolt(p,(x,y,H/2+.19),r=.045)
- p=group('Lower joint cover',delta=(0,0,-.7));box('Joint underside',(3.7,2.10,.04),(0,0,-H/2-.12),p)
+ p=group('Lower joint cover',delta=(0,0,-1.1));box('Joint underside',(3.7,2.10,.04),(0,0,-H/2-.12),p)
  for s in (-1,1):
-  p=group('Joint side cover',delta=(0,s*.8,0));box('Side cover',(3.7,.04,H+.16),(0,s*1.04,0),p);p=group('Joint gasket','insulation',(0,s*.52,0),material='Gasket / sealant interface')
+  p=group('Joint side cover',delta=(0,s*1.25,0));box('Side cover',(3.7,.04,H+.16),(0,s*1.04,0),p);p=group('Joint gasket','insulation',(0,s*1.0,0),material='Gasket / sealant interface')
   for z in (-H/2,H/2):box('Gasket edge',(3.7,.022,.033),(0,s*1.015,z),p,'black')
  if outdoor:
   for x in (-3.08,3.08):p=group('Outdoor external cover',delta=(0,0,1.35),desc='Additional outer weather cover shown in outdoor reference.');hood(p,(x,0,.02),(6.05,2.3,H+.65))
@@ -362,15 +437,16 @@ def installed_tapoff():
  for x in (-.42,-.21,0,.21,.42):box('Outlet access',( .09,.01,.35),(x,-.406,-3.15),p,'black')
 
 def combination():
- route([(-3,0,0),(0,0,0),(0,.94,0)],'xy',ends=False)
- p=group('Compound entry','connection',(-.5,0,0),material='Plated contacts');terminal((-3,0,0),(0,0,0),'xy',p)
+ # CAD combination: edgewise turn (200 mm leg) into a horizontal run, then a flatwise rise (280 mm).
+ # Turn direction follows the supplier CAD hand (the earlier photo build was mirrored).
+ first=[(-2.0,0,0),(0,0,0),(0,-1.5,0)];route(first,'xy',ends=False)
+ p=group('Compound entry','connection',(-.5,0,0),material='Plated contacts');terminal((-2.0,0,0),(0,0,0),'xy',p,HB,end_normal(first,'xy',False))
  before=set(bpy.context.scene.objects)
- route([(-1.46,0,0),(0,0,0),(0,0,3)],'xz',prefix='Rising leg · ',ends=False)
- p=group('Compound upper exit','connection',(0,0,.5),material='Plated contacts');terminal((0,0,3),(0,0,0),'xz',p)
+ rise=[(-1.5,0,0),(0,0,0),(0,0,2.8)];route(rise,'xz',prefix='Rising leg · ',ends=False)
+ p=group('Compound upper exit','connection',(0,0,.5),material='Plated contacts');terminal((0,0,2.8),(0,0,0),'xz',p,HB,end_normal(rise,'xz'))
+ turn(before,-math.pi/2)
  for o in set(bpy.context.scene.objects)-before:
-  if o.parent==R:
-   o.rotation_euler.z=math.pi/2;o.location.y=2.4
-   dx,dy,dz=o['delta'];o['delta']=[-dy,dx,dz]
+  if o.parent==R:o.location.y=-3.0
 
 def connected_system():
  # Match the supplied vertical plug-in reference: one riser, two installed
@@ -398,22 +474,39 @@ def connected_system():
  for z in (-6.8,-2.7,1.4,5.5):box('Rear cross tie',(2.12,.18,.12),(0,.72,z),p,'edge')
 
 CAT=[]
+CAD_SRC='From LINKK\'s factory 3D files (RD Assembly folder, 1 Jul 2026)'
+CAD_DIMS={
+'feeder':([1970,183,150],[('Section W × H','150 × 183 mm'),('Conductor height','150 mm'),('Bar pack','38 mm · 3P4W+50%'),('Terminal projection','≈ 95 mm each end')]),
+'plug-in-feeder':([1170,184,152],[('Section W × H','152 × 184 mm'),('Outlet window','160 mm, centred'),('Enclosure side walls','100 mm apart')]),
+'edgewise-elbow':([370,183,370],[('Leg, bend centre to cover end','200 mm'),('Section W × H','150 × 183 mm')]),
+'edgewise-offset':([592,183,461],[('Offset','310 mm'),('Legs, bend centre to cover end','200 mm')]),
+'edgewise-tee':([759,233,657],[('Run overall','759 mm'),('Branch, run centre to cover end','483 mm'),('Junction housing','260 mm wide over rails'),('Housing raised by','49 mm')]),
+'flatwise-elbow':([467,467,150],[('Leg, bend centre to cover end','280 mm'),('Section W × H','150 × 183 mm')]),
+'flatwise-offset':([750,483,150],[('Offset','300 mm'),('Legs, bend centre to cover end','280 mm')]),
+'flatwise-tee':([750,467,150],[('Run overall','750 mm'),('Branch, run centre to cover end','280 mm')]),
+'flange-end':([213,456,377],[('Mounting flange','353 × 213 mm'),('Duct above flange','180 mm'),('Lug pitch','≈ 80 mm')]),
+'combination-elbow':([370,467,467],[('Edgewise leg','200 mm'),('Horizontal run to rise','300 mm'),('Flatwise rise','280 mm')]),
+'reducer':([770,183,150],[('Full section height','183 mm'),('Reduced section height','143 mm'),('Step','40 mm on a 45° ramp'),('Ramp position','350–390 mm from full end')]),
+'transposition':([1070,244,260],[('Housing length','445 mm'),('Housing width','260 mm over rails'),('Housing raised by','60 mm')]),
+'expansion':([1197,313,357],[('Box','630 × 350 × 310 mm'),('Corrugated band','195 mm')]),
+}
+CAD_SLUGS={'feeder','plug-in-feeder','edgewise-elbow','edgewise-offset','edgewise-tee','flatwise-elbow','flatwise-offset','flatwise-tee','flange-end','combination-elbow','reducer','transposition','expansion'}
 def item(slug,name,photo,fn,facts,variants=[],label='Reference assembly'):CAT.append(dict(slug=slug,name=name,photo=photo,fn=fn,facts=facts,variants=variants,label=label))
-item('feeder','Feeder','144637',straight,['Recessed I section; five spread plated contacts','1000 mm overall study length · 150 mm flange width','Catalogue: 3000 mm standard; 500 mm minimum'],[('standard','3000 mm standard length',lambda:straight(30),'144637'),('double-pack','Double pack section',lambda:straight(packs=2),'144709'),('triple-pack','Triple pack section',lambda:straight(packs=3),'144709')])
-item('plug-in-feeder','Plug-In Busduct','144637',lambda:straight(15,True),['600 mm opening pitch on 1500 mm study sample','Catalogue: 3000 mm standard; 900 mm minimum','Maximum 4 front / 8 front and back openings'])
-item('edgewise-elbow','Edgewise Elbow','145020',lambda:route([(-2.35,0,0),(0,0,0),(0,2.35,0)]),['Horizontal L profile','Continuous mitred folded flanges','310 mm dimension shown in reference'])
-item('edgewise-offset','Edgewise Offset','145053',lambda:route([(-2.35,0,0),(0,0,0),(0,2.35,0),(2.35,2.35,0)]),['Horizontal Z profile','Three 310 mm dimensions shown in reference'])
-item('edgewise-tee','Edgewise Tee','145024',tee,['Horizontal T branch','Raised central junction cover','Three open terminal stacks'])
-item('flatwise-elbow','Flatwise Elbow','144835',lambda:route([(-3,0,0),(0,0,0),(0,0,3)],'xz'),['Vertical L profile','Continuous recessed L-shaped side sheets'])
-item('flatwise-offset','Flatwise Offset','144845',lambda:route([(-3,0,0),(0,0,0),(0,0,2.8),(3,0,2.8)],'xz'),['Vertical Z profile','Two continuous flatwise direction changes'])
-item('flatwise-tee','Flatwise Tee','144849',lambda:tee(True),['Vertical T branch','Continuous T-shaped side profile'])
-item('flange-end','Flange End','144740',flange,['Equipment mounting flange','Spread lugs with through-holes'])
+item('feeder','Feeder','144637',straight,['CAD section 150 × 183 mm; cover rails, open bar pack','1970 mm overall incl. terminals (supplier CAD)','3P4W+50%: four bars plus half-size earth'],[('standard','3000 mm standard length',lambda:straight(30),'144637'),('double-pack','Double pack section',lambda:straight(packs=2),'144709'),('triple-pack','Triple pack section',lambda:straight(packs=3),'144709')])
+item('plug-in-feeder','Plug-In Busduct','144637',lambda:straight(11.7,True),['1170 mm overall (supplier CAD)','Enclosed side walls; one 160 mm outlet window','Catalogue: 3000 mm standard; 900 mm minimum'])
+item('edgewise-elbow','Edgewise Elbow','145020',lambda:route([(-2.0,0,0),(0,0,0),(0,2.0,0)]),['Horizontal L profile','370 × 370 mm overall (supplier CAD)','200 mm legs from bend centre to cover end'])
+item('edgewise-offset','Edgewise Offset','145053',lambda:route([(-2.01,0,0),(0,0,0),(0,3.1,0),(2.01,3.1,0)]),['Horizontal Z profile','310 mm offset; 592 mm overall (supplier CAD)'])
+item('edgewise-tee','Edgewise Tee','145024',tee,['Horizontal T branch; 759 × 658 mm overall','Raised junction housing 260 mm over rails','Measured from supplier CAD'])
+item('flatwise-elbow','Flatwise Elbow','144835',lambda:route([(-2.8,0,0),(0,0,0),(0,0,2.8)],'xz'),['Vertical L profile','467 × 467 mm overall (supplier CAD)'])
+item('flatwise-offset','Flatwise Offset','144845',lambda:route([(-2.8,0,0),(0,0,0),(0,0,3.0),(2.8,0,3.0)],'xz'),['Vertical Z profile','300 mm offset; 750 mm overall (supplier CAD)'])
+item('flatwise-tee','Flatwise Tee','144849',lambda:tee(True),['Vertical T branch','750 × 467 mm overall (supplier CAD)'])
+item('flange-end','Flange End','144740',flange,['353 × 213 mm mounting flange','Lugs fanned to ~80 mm pitch; earth L lug','Measured from supplier CAD'])
 item('end-feed-box','End Feed Cable Box','144825',lambda:flange(True),['Hollow termination enclosure','Flanged neck; removable bolted panels'])
 item('end-cover','End Cover','144940',end_cover,['Folded cap with separate insert','156 × 175 mm cover plan; variable height'])
-item('combination-elbow','Combination Elbow','144930',combination,['Combined horizontal and vertical route','Internal compound transition is schematic'])
-item('reducer','Reducer','145120',reducer,['Different end heights; sloping transition','800 mm overall study length'])
-item('transposition','Phase Transposition Unit','145038',specialist,['1100 mm overall study length','Wide central chamber; hidden crossings omitted'])
-item('expansion','Expansion Unit','145132',lambda:specialist(True),['Two bolted hoods and corrugated centre','Catalogue: 1200 (+25 mm)','Hidden flexible links omitted'])
+item('combination-elbow','Combination Elbow','144930',combination,['Edgewise turn followed by flatwise rise','370 × 467 × 467 mm overall (supplier CAD)'])
+item('reducer','Reducer','145120',reducer,['Top steps down 40 mm on a 45° ramp; flat bottom','770 mm overall (supplier CAD)'])
+item('transposition','Phase Transposition Unit','145038',specialist,['1070 mm overall (supplier CAD)','445 mm housing raised 60 mm; 260 mm wide','Internal phase crossings not modelled'])
+item('expansion','Expansion Unit','145132',lambda:specialist(True),['1197 mm overall (supplier CAD)','630 × 350 × 310 mm box with corrugated band','Hidden flexible links omitted'])
 item('tap-off','Tap-Off Unit','144450',tapoff,['External handle; hollow body and overhanging lid','Plug-in fingers, earth clips and clamps','Double handle specified above 300 A'],[('double-bottom','Double handle · bottom entry',lambda:tapoff('double'),'144450'),('single-top','Single handle · top entry',lambda:tapoff('single','top'),'144457'),('double-top','Double handle · top entry',lambda:tapoff('double','top'),'144457'),('rotary-bottom','Rotary · bottom entry',lambda:tapoff('rotary'),'144515'),('rotary-top','Rotary · top entry',lambda:tapoff('rotary','top'),'144518'),('outlet-bottom','Outlet · bottom entry',lambda:tapoff('outlet'),'144522'),('outlet-top','Outlet · top entry',lambda:tapoff('outlet','top'),'144525')])
 CAT[-1]['variants'].append(('installed','Installed on vertical plug-in busduct',installed_tapoff,'145253'))
 item('horizontal-support','Horizontal Support','145306',horizontal,['M10 rods; L-channel and flange clips','1500 mm support spacing'])
@@ -437,11 +530,12 @@ def render(slug):
 manifest=[]
 for product in CAT:
  entry={k:v for k,v in product.items() if k not in ('fn','variants','label')};entry['variants']=[]
+ if product['slug'] in CAD_DIMS:size,key=CAD_DIMS[product['slug']];entry['cad']=dict(size=size,key=[dict(label=a,value=b) for a,b in key],source=CAD_SRC)
  for key,label,fn,photo in [('', product['label'],product['fn'],product['photo'])]+product['variants']:
   slug=product['slug']+('-'+key if key else '');entry['variants'].append(dict(key=key,label=label,file=slug+'.glb',blend=slug+'.blend',photo=photo+'.jpg',render=slug+'.png'))
   shutil.copy2(Path('/Users/crave/Downloads/Megaduct images')/('IMG20260917'+photo+'.jpg'),REFS/(photo+'.jpg'))
   if ARGS.only and slug not in ARGS.only.split(','):continue
-  clear();fn();scene=bpy.context.scene;scene['source']='IMG20260917'+photo+'.jpg';scene['accuracy']='Photo reconstruction; unlabelled dimensions estimated; not manufacturing CAD';R['source']=scene['source'];R['product']=product['name']
+  clear();fn();scene=bpy.context.scene;scene['source']='IMG20260917'+photo+'.jpg';scene['accuracy']=CAD_NOTE if product['slug'] in CAD_SLUGS else 'Photo reconstruction; unlabelled dimensions estimated; not manufacturing CAD';R['source']=scene['source'];R['product']=product['name']
   bpy.ops.object.select_all(action='DESELECT');R.select_set(True);bpy.context.view_layer.objects.active=R;bpy.context.preferences.filepaths.save_version=0
   bpy.ops.wm.save_as_mainfile(filepath=str(BLENDS/(slug+'.blend')))
   bpy.ops.export_scene.gltf(filepath=str(OUT/(slug+'.glb')),export_format='GLB',export_extras=True,export_apply=True,export_cameras=False,export_lights=False)

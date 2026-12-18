@@ -15,7 +15,7 @@ for(const product of catalog)for(const variant of product.variants){
  if(product.slug==='joint'){for(const kind of ['Joint bolt','Joint backing plate','Joint Earth Bar','Joint end insulator','Joint conductor bar','Joint phase insulator','Belleville disc','Nylon lock nut','Fiber tube'])assert(names.some(n=>n.startsWith(kind)),kind)}
  if(product.slug==='spring-support'){let springs=0;gltf.scene.traverse(o=>{if(o.isMesh&&o.name.startsWith('Compression_spring'))springs++});assert.equal(springs,4)}
  if(product.slug==='connected-system'){for(const name of ['Upper installed tap-off','Lower installed tap-off','Demonstration tap-off','Plug-in outlets and location guides','Riser mounting spine'])assert(names.some(n=>n.startsWith(name)),name+' missing from connected-system sequence')}
- if(product.slug==='feeder'&&variant.key===''){assert(Math.abs(size.x-1.000)<.002,'1000 mm feeder including terminals');assert(Math.abs(size.z-.150)<.003,'150 mm flange width')}
+ if(product.slug==='feeder'&&variant.key===''){assert(Math.abs(size.x-1.970)<.003,'1970 mm feeder including terminals (supplier CAD)');assert(Math.abs(size.z-.150)<.003,'150 mm flange width')}
  report.push({product:product.name,variant:variant.label,file:variant.file,components:components.length,meshes,metreBounds:size.toArray(),bytes:file.length});
 }
 await writeFile('public/models/validation.json',JSON.stringify(report,null,2));
