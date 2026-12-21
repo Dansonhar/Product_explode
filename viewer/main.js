@@ -205,13 +205,22 @@ function setMaterial(){
  dirty=true;
 }
 $('#core-detail').onclick=()=>{coreDetail=!coreDetail;$('#core-detail').classList.toggle('active',coreDetail);setMaterial();if(coreDetail)$('#hint').textContent='Illustrative core material view · insulation revealed';else $('#hint').textContent='Drag to orbit · Scroll to zoom · Select a component'};
+// Near and far planes hug the model at the current camera distance. A fixed,
+// tiny near plane left almost no depth precision once zoomed out, so nearby
+// surfaces such as covers over housings flickered through each other.
+const clipSphere=new T.Sphere(new T.Vector3(),1);
+function clip(){const r=clipSphere.radius*1.2,d=camera.position.distanceTo(clipSphere.center),near=Math.max(r/1000,d-r),far=d+r;
+ if(Math.abs(near-camera.near)>near*1e-3||Math.abs(far-camera.far)>far*1e-3){camera.near=near;camera.far=far;camera.updateProjectionMatrix()}}
 function fit(direction=new T.Vector3(-1.35,1.15,1.9)){
  if(!model)return;const positions=parts.map(p=>p.position.clone());parts.forEach(p=>place(p,target));model.updateMatrixWorld(true);
  const box=new T.Box3();if(wantFactory&&shell)box.setFromObject(shell);else for(const p of parts)box.expandByObject(p);const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
  const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(direction,new T.Vector3(),new T.Vector3(0,1,0))),inverse=q.clone().invert();
  let width=0,height=0,depth=0;for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const v=new T.Vector3(x,y,z).sub(center).applyQuaternion(inverse);width=Math.max(width,Math.abs(v.x)*2);height=Math.max(height,Math.abs(v.y)*2);depth=Math.max(depth,Math.abs(v.z))}
  const distance=Math.max(height/(building()?.84:.67),width/(camera.aspect*(building()?.94:.84)))/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))+depth*(building()?.3:1);
- controls.target.copy(center);camera.position.copy(center).addScaledVector(direction.normalize(),distance*1.08);camera.near=Math.max(.0002,size.length()/2000);camera.far=Math.max(30,distance*20);camera.updateProjectionMatrix();controls.update();parts.forEach((p,i)=>p.position.copy(positions[i]));
+ controls.target.copy(center);camera.position.copy(center).addScaledVector(direction.normalize(),distance*1.08);// Depth range for clip(): the sphere around every position the parts reach
+ // between assembled and fully exploded.
+ const reach=box.clone();for(const t of [0,1]){parts.forEach(p=>place(p,t));model.updateMatrixWorld(true);for(const p of parts)reach.expandByObject(p)}reach.getBoundingSphere(clipSphere);
+ camera.updateProjectionMatrix();controls.update();parts.forEach((p,i)=>{place(p,amount);p.position.copy(positions[i])});clip();dirty=true;
 }
 function dispose(root){root.traverse(o=>{o.geometry?.dispose();if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose()})}
 function clearFlow(){flowGroup=null;flowCurves=[];flowMarkers=[];flowLines=[];flowActive=false;flowElapsed=0;flowLastFrame=0;$('#flow-story').hidden=true;$('#flow-toggle').hidden=true;$('#flow-toggle').textContent='Pause energy flow'}
@@ -437,7 +446,7 @@ renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!mo
  // The renderer updates the scene graph itself; only the overlay needs world
  // matrices early, and an unforced update skips the untouched branches.
  if(tourParts.length)model?.updateMatrixWorld();
- updateTourOverlay();updateDims();renderer.render(scene,camera);dirty=false});
+ updateTourOverlay();updateDims();clip();renderer.render(scene,camera);dirty=false});
 
 // Full screen. Browsers only grant it inside a user gesture, so the viewer
 // enters it on the visitor's first click, tap or key press after opening; the
