@@ -166,6 +166,10 @@ function summary(){
  $('#part-title').textContent=building()?'Building Power Distribution':current().slug==='connected-system'?'Vertical Plug-In Connection':current().name;$('#part-desc').textContent=variant().label;
  $('#pd-what').textContent=ABOUT[current().slug]||'';
  $('#pd-basis').innerHTML=wantFactory&&shell?'<i class="ok"></i>LINKK original factory file':current().cad&&variant().key===''?'':'<i></i>Reconstructed from brochure photos';
+ if(!wantFactory&&parts.some(p=>p.userData.factoryDerived)){
+  const format=['plug-in-feeder','transposition'].includes(current().slug)?'STL':'STEP';
+  $('#pd-basis').textContent='LINKK '+format+' geometry · inferred separable components';
+ }
  if(['standard-front','standard-both'].includes(variant().key)){
   $('#pd-what').textContent='A 3 metre plug-in run with outlet centres at 600 mm intervals.';
   $('#pd-basis').textContent='LINKK slide 18 · representative outlet construction';
@@ -222,7 +226,7 @@ function setMaterial(){
   p.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){
    if(/^core(?:\.|$)/.test(m.name))m.color.set(p.userData.compactPack&&!coreDetail?'#202328':coreColor);
    else if(/^epoxy(?:\.|$)/.test(m.name)){
-    const reveal=coreDetail&&p.userData.compactPack&&/transition conductor|plated palm/i.test(cleanName(p.name));
+    const reveal=coreDetail&&p.userData.compactPack&&(p.userData.factoryDerived&&p.userData.kind==='conductor'||/transition conductor|plated palm/i.test(cleanName(p.name)));
     m.color.set(reveal?coreColor:'#202328');m.metalness=reveal?.72:.06;m.roughness=reveal?.34:.55;
    }
    else if(/^black(?:\.|$)/.test(m.name)){m.color.set('#292d32');m.metalness=.06;}
@@ -379,7 +383,12 @@ async function load(i,v=0){
   const hasFactory=!!current().cad&&variant().key==='';
   const slug=current().slug;
   const original=hasFactory&&import.meta.env.DEV?loader.loadAsync(BASE+'cad/'+slug+'.glb').catch(()=>null):Promise.resolve(null);
-  const [gltf,factory]=await Promise.all([loader.loadAsync(BASE+'models/'+variant().file),original]);
+  // All factory-supplied reference assemblies use the separated original geometry locally.
+  const factoryAssembly=hasFactory&&import.meta.env.DEV;
+  const interactive=factoryAssembly
+   ?loader.loadAsync(BASE+'cad/site/'+slug+'-factory.glb').catch(()=>loader.loadAsync(BASE+'models/'+variant().file))
+   :loader.loadAsync(BASE+'models/'+variant().file);
+  const [gltf,factory]=await Promise.all([interactive,original]);
   if(mine!==token){dispose(gltf.scene);if(factory)dispose(factory.scene);return}
   model=new T.Group();model.name=current().name;model.userData={source:building()?'LINKK Busway presentation · slide 13':'IMG20260917'+variant().photo,variant:variant().label,accuracy:'Photo reconstruction; estimated unlabelled dimensions'};model.add(gltf.scene);model.updateMatrixWorld(true);
   shell=factory?.scene||null;
@@ -401,6 +410,7 @@ async function load(i,v=0){
   p.userData.materials=materials;
   p.updateMatrixWorld(true);p.userData.center=p.worldToLocal(new T.Box3().setFromObject(p).getCenter(new T.Vector3()));
   parts.push(p)}
+  if(parts.some(p=>p.userData.factoryDerived)){model.userData.source='LINKK supplier '+(['plug-in-feeder','transposition'].includes(slug)?'STL':'STEP')+' · '+current().name;model.userData.accuracy='Factory geometry; separation and coating boundaries inferred';}
   bendConductors(parts);
   $('#core-detail').hidden=!parts.some(p=>p.userData.compactPack||p.userData.factoryDerived&&p.userData.kind==='conductor');
   coreDetail=!$('#core-detail').hidden&&$('#material').value!=='normal';$('#core-detail').classList.toggle('active',coreDetail);
