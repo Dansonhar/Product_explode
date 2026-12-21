@@ -165,7 +165,7 @@ let focusKey=null;
 function summary(){
  $('#part-title').textContent=building()?'Building Power Distribution':current().slug==='connected-system'?'Vertical Plug-In Connection':current().name;$('#part-desc').textContent=variant().label;
  $('#pd-what').textContent=ABOUT[current().slug]||'';
- $('#pd-basis').innerHTML=wantFactory&&shell?'<i class="ok"></i>LINKK original factory file':current().cad&&variant().key===''?'<i class="ok"></i>Reconstructed to LINKK factory dimensions':'<i></i>Reconstructed from brochure photos';
+ $('#pd-basis').innerHTML=wantFactory&&shell?'<i class="ok"></i>LINKK original factory file':current().cad&&variant().key===''?'':'<i></i>Reconstructed from brochure photos';
  if(['standard-front','standard-both'].includes(variant().key)){
   $('#pd-what').textContent='A 3 metre plug-in run with outlet centres at 600 mm intervals.';
   $('#pd-basis').textContent='LINKK slide 18 · representative outlet construction';
