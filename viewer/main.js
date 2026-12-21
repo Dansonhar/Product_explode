@@ -11,7 +11,7 @@ const $=s=>document.querySelector(s);
 $('#app').innerHTML=`
 <header><div class="brand">CRAVE <b>ProductViu<sup>™</sup></b><span> / LINKK</span></div><div class="header-actions"><button id="toggle-left" type="button" aria-controls="products-panel">Hide products</button><button id="toggle-right" type="button" aria-controls="details-panel">Hide details</button><button id="fullscreen" type="button">Full screen</button></div></header>
 <aside id="products-panel"><div class="eyebrow">REBUILT FROM YOUR BROCHURE</div><h1>MEGADUCT<br>Design study.</h1><p class="intro">Explore the reconstructed product and compare it directly with the supplied reference.</p>
-<div class="config"><label>Core material appearance<select id="material"><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></label><label id="variant-field">Design variant<select id="variant"></select></label></div>
+<div class="config"><label>Core material appearance<select id="material"><option value="normal">Normal (epoxy coated)</option><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></label><label id="variant-field">Design variant<select id="variant"></select></label></div>
 <input id="search" type="search" name="product-filter" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Find a product…" aria-label="Search products"><div id="catalog"></div></aside>
 <main><div class="stage-head"><span id="number"></span><h2 id="title"></h2><p id="category"></p></div><div id="canvas"></div><div id="dim-labels" aria-hidden="true"></div><div id="auto-tour" hidden><div class="tour-status"><i></i><span>AUTO DETAIL TOUR</span><b id="tour-count"></b></div><svg id="tour-lines" aria-hidden="true"></svg><div id="tour-labels"></div></div><div id="flow-story" hidden><span>LIVE CONNECTION EXPLAINER</span><strong id="flow-stage">Incoming supply energises the vertical riser</strong><div class="flow-progress" aria-hidden="true"><div id="flow-progress-bar"></div></div><div class="flow-route"><b>SOURCE</b><i>→</i><b>RISER</b><i>→</i><b>OUTLET</b><i>→</i><b>TAP-OFF</b><i>→</i><b>LOAD</b></div><small>Animated pulses indicate distribution direction—not literal AC electron motion.</small></div><div id="loading">Loading reconstruction…</div><div id="hint">Drag to orbit · Scroll to zoom · Select a component</div>
 <div class="toolbar"><button id="assemble" class="active">Assembled</button><button id="explode">Exploded</button><label>Separation <input id="range" type="range" min="0" max="100" value="0"></label><button id="core-detail" hidden title="Illustrate the material beneath the epoxy coating">Conductor detail</button><button id="ghost">X-ray</button><button id="section">End view</button><button id="rotate" class="active">Rotate</button><button id="spin">Detail tour</button><button id="flow-toggle" hidden>Pause energy flow</button><button id="dims-toggle">Dimensions</button><button id="factory-toggle" hidden>LINKK original file</button><button id="reset">Reset view</button></div></main>
@@ -60,21 +60,47 @@ function place(p,t){
 // records the contact patch in extras.links). extras.extend first stretches a
 // bar end over a hidden span that the factory file omits.
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+// Cut a mesh into slices along its longest world axis so a bend has vertices
+// to shape: a bar modelled as a plain box has vertices only at its two ends.
+// Every triangle is cut by the same planes, so shared edges stay sealed.
+function sliceAlong(geometry,matrix,step){
+ const g=geometry.index?geometry.toNonIndexed():geometry.clone(),names=Object.keys(g.attributes),sizes=names.map(n=>g.attributes[n].itemSize),width=sizes.reduce((a,b)=>a+b,0);
+ const pos=g.attributes.position,v=new T.Vector3(),box=new T.Box3(),world=[];
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(matrix);world.push(v.toArray());box.expandByPoint(v)}
+ const size=box.getSize(new T.Vector3()).toArray(),axis=size.indexOf(Math.max(...size)),lo=box.min.getComponent(axis),hi=box.max.getComponent(axis);
+ const vert=i=>{const a=new Float32Array(width);let o=0;names.forEach((n,k)=>{const at=g.attributes[n];for(let c=0;c<sizes[k];c++)a[o++]=at.array[i*sizes[k]+c]});return {a,c:world[i][axis]}};
+ const mix=(p,q,t)=>{const a=new Float32Array(width);for(let i=0;i<width;i++)a[i]=p.a[i]+(q.a[i]-p.a[i])*t;return {a,c:p.c+(q.c-p.c)*t}};
+ const ranges=g.groups.length?g.groups.map(r=>({start:r.start,count:Math.min(r.count,pos.count-r.start),materialIndex:r.materialIndex})):[{start:0,count:pos.count,materialIndex:0}];
+ const out=[],groups=[];
+ for(const r of ranges){let tris=[];for(let i=r.start;i+2<r.start+r.count;i+=3)tris.push([vert(i),vert(i+1),vert(i+2)]);
+  for(let plane=lo+step;plane<hi-step/2;plane+=step){const next=[];
+   for(const t of tris){const side=t.map(p=>p.c>=plane);if(side[0]===side[1]&&side[1]===side[2]){next.push(t);continue}
+    const k=side[0]!==side[1]&&side[0]!==side[2]?0:side[1]!==side[0]&&side[1]!==side[2]?1:2,[p0,p1,p2]=[t[k],t[(k+1)%3],t[(k+2)%3]];
+    const a=mix(p0,p1,(plane-p0.c)/(p1.c-p0.c)),b=mix(p0,p2,(plane-p0.c)/(p2.c-p0.c));next.push([p0,a,b],[a,p1,p2],[a,p2,b])}
+   tris=next}
+  groups.push({start:out.length*3,count:tris.length*3,materialIndex:r.materialIndex});out.push(...tris)}
+ const result=new T.BufferGeometry();let o=0;
+ names.forEach((n,k)=>{const arr=new Float32Array(out.length*3*sizes[k]);out.forEach((t,i)=>t.forEach((p,j)=>arr.set(p.a.subarray(o,o+sizes[k]),(i*3+j)*sizes[k])));o+=sizes[k];result.setAttribute(n,new T.BufferAttribute(arr,sizes[k],g.attributes[n].normalized))});
+ if(result.attributes.normal){const nm=result.attributes.normal;for(let i=0;i<nm.count;i++){v.fromBufferAttribute(nm,i).normalize();nm.setXYZ(i,v.x,v.y,v.z)}}
+ if(geometry.groups.length)groups.forEach(r=>result.addGroup(r.start,r.count,r.materialIndex));
+ return result;
+}
 function bendConductors(list){
  const v=new T.Vector3(),inv=new T.Matrix4(),dir=new T.Matrix3();
  for(const p of list){
   const u=p.userData,ext=u.extend,links=u.links||[];if(!ext&&!links.length)continue;
   const meshes=[];p.traverse(o=>{if(o.isMesh)meshes.push(o)});
   const world=meshes.map(o=>{
-   o.geometry=o.geometry.clone();const pos=o.geometry.attributes.position,pts=[];inv.copy(o.matrixWorld).invert();
+   o.geometry=links.some(l=>l.r)?sliceAlong(o.geometry,o.matrixWorld,.012):o.geometry.clone();const pos=o.geometry.attributes.position,pts=[];inv.copy(o.matrixWorld).invert();
    for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
     if(ext&&(v.getComponent(ext.axis)-ext.from)*Math.sign(ext.to-ext.from)>-3e-4){v.setComponent(ext.axis,v.getComponent(ext.axis)+ext.to-ext.from);const l=v.clone().applyMatrix4(inv);pos.setXYZ(i,l.x,l.y,l.z)}
     pts.push(v.clone())}
    pos.needsUpdate=true;return pts});
   if(!links.length){meshes.forEach(o=>{o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere()});continue}
-  const anchors=links.map(l=>({pts:l.p.map(q=>new T.Vector3(...q)),d:new T.Vector3(l.d[0],l.d[2],-l.d[1]),s:l.s||0}));
+  const anchors=links.map(l=>({pts:l.p.map(q=>new T.Vector3(...q)),d:new T.Vector3(l.d[0],l.d[2],-l.d[1]),s:l.s||0,r:l.r}));
   const dist=(a,q)=>{let m=Infinity;for(const c of a.pts)m=Math.min(m,c.distanceToSquared(q));return Math.sqrt(m)};
-  const far=anchors.map(a=>{let m=1e-6;for(const pts of world)for(const q of pts)m=Math.max(m,dist(a,q));return m});
+  // A link with a reach (r) bends only that neck; otherwise the whole bar eases.
+  const far=anchors.map(a=>{let m=1e-6;for(const pts of world)for(const q of pts)m=Math.max(m,dist(a,q));return a.r?Math.min(a.r,m):m});
   const steps=[...anchors.map(a=>a.s),...anchors.map(()=>u.explodeStep||0)];let reach=0;
   meshes.forEach((o,mi)=>{
    dir.setFromMatrix4(inv.copy(o.matrixWorld).invert());const g=o.geometry,n=g.attributes.position.count,targets=anchors.flatMap(()=>[0,0]).map(()=>new Float32Array(n*3));
@@ -189,7 +215,7 @@ function appearance(){
 function select(p){selected=selected===p?null:p;dirty=true;if(selected){$('#picked').scrollIntoView?.({block:'nearest',behavior:'smooth'})}appearance();listParts()}
 function setMaterial(){
  if(!model)return;
- const coreColor=$('#material').value==='copper'?'#b46e43':'#bbc4cc';
+ const coreColor=$('#material').value==='aluminium'?'#bbc4cc':'#b46e43';
  for(const p of parts){
   const coating=p.userData.compactPack&&p.userData.kind==='insulation'&&(p.userData.coating||/epoxy coating/i.test(cleanName(p.name)));
   p.visible=!wantFactory&&!(coreDetail&&coating);
@@ -204,7 +230,8 @@ function setMaterial(){
  }
  dirty=true;
 }
-$('#core-detail').onclick=()=>{coreDetail=!coreDetail;$('#core-detail').classList.toggle('active',coreDetail);setMaterial();if(coreDetail)$('#hint').textContent='Illustrative core material view · insulation revealed';else $('#hint').textContent='Drag to orbit · Scroll to zoom · Select a component'};
+function showCoreDetail(on){coreDetail=on;$('#core-detail').classList.toggle('active',coreDetail);setMaterial();if(coreDetail)$('#hint').textContent='Illustrative core material view · insulation revealed';else $('#hint').textContent='Drag to orbit · Scroll to zoom · Select a component'}
+$('#core-detail').onclick=()=>showCoreDetail(!coreDetail);
 // Near and far planes hug the model at the current camera distance. A fixed,
 // tiny near plane left almost no depth precision once zoomed out, so nearby
 // surfaces such as covers over housings flickered through each other.
@@ -376,6 +403,7 @@ async function load(i,v=0){
   parts.push(p)}
   bendConductors(parts);
   $('#core-detail').hidden=!parts.some(p=>p.userData.compactPack||p.userData.factoryDerived&&p.userData.kind==='conductor');
+  coreDetail=!$('#core-detail').hidden&&$('#material').value!=='normal';$('#core-detail').classList.toggle('active',coreDetail);
   gltf.scene.removeFromParent();if(current().slug==='connected-system')setupFlow();scene.add(model);setMaterial();chrome();fit(building()?new T.Vector3(-1.3,.95,1.9):current().slug==='connected-system'?new T.Vector3(-1,.18,2):undefined);listParts();modelBox=assembledBox();renderDims();buildDims();if(touring)startAutoTour();$('#loading').hidden=true;window.dispatchEvent(new CustomEvent('megaduct-loaded',{detail:{slug:current().slug,variant:variant().key}}));
  }catch(e){$('#loading').textContent='Unable to load this model: '+e.message;console.error(e)}
 }
@@ -421,7 +449,7 @@ function separation(value){target=value;dirty=true;$('#range').value=value*100;$
 // remain exactly where the user left them until Reset view is requested.
 $('#assemble').onclick=()=>separation(0);$('#explode').onclick=()=>separation(1);$('#range').oninput=e=>separation(+e.target.value/100);
 $('#ghost').onclick=()=>{ghost=!ghost;$('#ghost').classList.toggle('active',ghost);appearance()};$('#section').onclick=()=>fit(new T.Vector3(-1,0,.001));$('#reset').onclick=()=>fit(building()?new T.Vector3(-1.3,.95,1.9):current().slug==='connected-system'?new T.Vector3(-1,.18,2):undefined);$('#spin').onclick=()=>{touring=!touring;$('#spin').classList.toggle('active',touring);syncRotate();if(touring)startAutoTour();else stopAutoTour()};$('#rotate').onclick=()=>{spinOn=!spinOn;syncRotate()};
-$('#search').oninput=listCatalog;$('#variant').onchange=e=>load(index,+e.target.value);$('#material').onchange=()=>{setMaterial();renderPresentationDetails($('#presentation-details'),current().slug,variant().key,$('#material').value,BASE)};$('#showall').onclick=()=>{selected=null;focusKey=null;ghost=false;$('#ghost').classList.remove('active');appearance();listParts()};
+$('#search').oninput=listCatalog;$('#variant').onchange=e=>load(index,+e.target.value);$('#material').onchange=()=>{const b=$('#core-detail'),on=$('#material').value!=='normal';if(!b.hidden&&!b.disabled&&coreDetail!==on)showCoreDetail(on);else setMaterial();renderPresentationDetails($('#presentation-details'),current().slug,variant().key,$('#material').value,BASE)};$('#showall').onclick=()=>{selected=null;focusKey=null;ghost=false;$('#ghost').classList.remove('active');appearance();listParts()};
 
 $('#flow-toggle').onclick=()=>{flowActive=!flowActive;flowLastFrame=0;$('#flow-toggle').textContent=flowActive?'Pause energy flow':'Resume energy flow';dirty=true};
 $('#reference-open').onclick=()=>$('#reference-dialog').showModal();$('#reference-close').onclick=()=>$('#reference-dialog').close();$('#reference-dialog').onclick=e=>{if(e.target===$('#reference-dialog'))$('#reference-dialog').close()};

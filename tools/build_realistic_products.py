@@ -455,10 +455,17 @@ def tee(flat=False):
  # The raised junction housing (1.3 dm half-width over rails) encloses the run's
  # centre; the run covers carry no fixings under it.
  a=2.85;b=4.87;run=[(-a,0,0),(a,0,0)];route(run,keep=lambda v:abs(v.x)>1.3+.15)
- stem=[(0,0,0),(0,b,0)];before=set(bpy.context.scene.objects);covers([(0,3.43,0),(0,b,0)],'xy',HB,'Branch ');bars(stem,'xy',HB,'Branch ')
+ # CAD EWT: between the run and 340 mm out the branch copper is one fused solid,
+ # 160 mm wide between the housing walls and bar height tall, with no separate
+ # bars inside; the 35 mm branch pack leaves its end face. Model it as that one
+ # block (from the far side channel's web, below its lips) and start the
+ # branch bars at its end face. The bar joints inside it are not in the file.
+ J=3.40;stem=[(0,J,0),(0,b,0)];before=set(bpy.context.scene.objects);covers([(0,3.43,0),(0,b,0)],'xy',HB,'Branch ');bars(stem,'xy',HB,'Branch ')
+ p=group('Junction assembly','insulation',desc='Fused junction block as in the supplier CAD (one solid between the housing walls); the branch bar joints inside it are not detailed in the file.',material='Insulated junction block (factory file: one solid)')
+ box('Fused junction block',(1.56,J-.20,HB-.02),(0,(J+.20)/2,0),p,'epoxy',.004)
  p=group('Branch terminal stack','connection',(0,1.0,0),material='Tin / silver plated contacts');terminal((0,b,0),(0,0,0),'xy',p,HB,end_normal(stem,'xy'))
- # The branch bars start at the run's centre line: pull the whole branch out
- # past the run's spread bars and far side channel.
+ # Pull the block and the branch out together, past the run's spread bars and
+ # far side channel (0.85 dm out, lips to 0.36 dm).
  shift(before,(0,1.3,0))
  # Built along +x, then turned onto the branch. The run passes through the
  # housing's side walls, so every housing piece also slides out along the

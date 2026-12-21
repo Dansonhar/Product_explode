@@ -46,7 +46,7 @@ export function renderPresentationDetails(host,slug,variant,material,base){
  const open=host.querySelector('details')?.open||false;
  const phase=+(host.querySelector('#phase-option')?.value||0);
  const rows=[...(d?.rows||[])];
- if(family)rows.push(['Family rating range','400–6,300 A'],['Protection range','IP54–IP66'],['Core purity',material==='copper'?'Copper ≥99.95%':'Aluminium ≥99.00%'],['Epoxy insulation','Class H · 180°C'],['Contact finish','Tin / silver plating']);
+ if(family)rows.push(['Family rating range','400–6,300 A'],['Protection range','IP54–IP66'],['Core purity',material==='copper'?'Copper ≥99.95%':material==='aluminium'?'Aluminium ≥99.00%':'Copper ≥99.95% or aluminium ≥99.00%'],['Epoxy insulation','Class H · 180°C'],['Contact finish','Tin / silver plating']);
  const packRef=['feeder','plug-in-feeder'].includes(slug);
  host.innerHTML='<details class="card spec-card" '+(open?'open':'')+'><summary>Factory presentation details <small>LINKK · '+(family?'slides 10, 14–15, '+(d?.slide||14):'slide '+(d?.slide||14))+'</small></summary>'+rowsHtml(rows)+
  (family?'<p class="spec-note">Catalogue specifications for the product family. The measured model dimensions are shown above.</p>':'')+

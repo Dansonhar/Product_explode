@@ -11,6 +11,7 @@ links       A conductor whose end face meets a part that moves differently
             same bar) records the contact patch. The viewer bends the bar
             between that anchor and its own exploded position, so the bar stays
             one continuous piece. Two legs of one bar meet halfway.
+coats       An epoxy coat takes the bend and stretch of its bar.
 extend      Where the factory file stops a bar short of the fused block it
             enters (the hidden span is omitted from the STL), the viewer
             stretches the bar end to the block face. Marked representative.
@@ -31,6 +32,7 @@ from scipy.spatial import cKDTree
 TOUCH = .0008       # surface gap counted as contact (m)
 GUARD_TOUCH = .003  # guards sit a sheet thickness from their channel
 MAX_GAP = .04       # longest omitted span that is bridged (m)
+NECK = .12          # length of the jog a tee branch bar makes onto its run bar (m)
 EXTEND_NOTE = 'Inner end extended to the fused block it enters; the factory file omits this hidden span, so it is representative.'
 # Fused supplier blocks a bar may end in; covers, channels and walls are not.
 TERMINAL = re.compile(r'transition|plated palm|earth palm|terminal', re.I)
@@ -200,8 +202,11 @@ def process(path, dry):
         ex[k].pop('extend', None)
     links = {k: [] for k in conductors}
 
-    def link(k, q, target, s, pts):
-        links[k].append({'with': q, 'd': rnd(target), 's': s, 'p': [rnd(p) for p in thin(pts)]})
+    def link(k, q, target, s, pts, reach=None):
+        item = {'with': q, 'd': rnd(target), 's': s, 'p': [rnd(p) for p in thin(pts)]}
+        if reach:
+            item['r'] = reach
+        links[k].append(item)
 
     for k in conductors:
         touched = set()
@@ -237,8 +242,11 @@ def process(path, dry):
                 # Two legs of one bar meet at their ends: both bend halfway.
                 link(k, q, (delta[k] + delta[q]) / 2, step[k], patch)
             else:
-                # This leg ends on a bar that runs through: follow that bar.
-                link(k, q, delta[q], step[q], patch)
+                # This leg ends on a bar that runs through (a tee branch):
+                # jog onto that bar over a short neck so the leg stays straight
+                # and parallel to its neighbours instead of skewing its whole
+                # length across them.
+                link(k, q, delta[q], step[q], patch, NECK)
         # Bridge a short gap between a free bar end (opposite its terminal)
         # and the fused block or same-phase bar it runs into. Terminal pieces
         # move with their bar and are never anchored.
@@ -284,7 +292,8 @@ def process(path, dry):
             # The (stretched) end face becomes the anchor patch.
             pts = mesh.vertices[np.abs(mesh.vertices[:, axis] - face) < .0003].copy()
             pts[:, axis] = face + sign * dist
-            link(k, q, delta[q], step[q], pts)
+            # Onto a bar that runs through (a tee branch): a short neck, as above.
+            link(k, q, delta[q], step[q], pts, NECK if ex[q].get('kind') == 'conductor' else None)
             if dist > .0005:
                 ex[k]['extend'] = {'axis': axis, 'from': round(float(face), 5), 'to': round(float(face + sign * dist), 5)}
                 report['extend'].append((k, q, round(dist * 1000, 1)))
@@ -295,6 +304,22 @@ def process(path, dry):
         if items:
             ex[k]['links'] = items
             report['links'].extend((k, i['with']) for i in items)
+
+    # An epoxy coat is a separate part wrapped round its bar. It takes the
+    # bar's bend and stretch, otherwise the core bends out of a straight coat
+    # and the two show as overlapping black and grey bars.
+    report['coats'] = []
+    for c in [k for k in meshes if re.search(r'epoxy coating \d+', k, re.I)]:
+        ex[c].pop('links', None)
+        ex[c].pop('extend', None)
+        bar = re.sub(r'Epoxy coating (\d+)', r'Conductor \1', c)
+        if bar not in meshes or np.linalg.norm(delta[bar] - delta[c]) > 1e-6 or step[bar] != step[c]:
+            continue
+        copied = [key for key in ('links', 'extend') if key in ex[bar]]
+        for key in copied:
+            ex[c][key] = ex[bar][key]
+        if copied:
+            report['coats'].append((c, bar))
     if not dry:
         write_glb(path, gltf, rest)
     return report
@@ -307,7 +332,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     for path in args.files:
         r = process(path, args.dry_run)
-        print(f'== {path.name}: {len(r["guards"])} guards, {len(r["links"])} links, {len(r["extend"])} extended', flush=True)
+        print(f'== {path.name}: {len(r["guards"])} guards, {len(r["links"])} links, {len(r["extend"])} extended, {len(r["coats"])} coats', flush=True)
         for g, c, old, new in r['guards']:
             print(f'   guard  {g}  ->  moves with {c}  {old} -> {new}')
         for k, q in r['links']:
