@@ -14,7 +14,7 @@ $('#app').innerHTML=`
 <div class="config"><label>Core material appearance<select id="material"><option value="normal">Normal (epoxy coated)</option><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></label><label id="variant-field">Design variant<select id="variant"></select></label></div>
 <input id="search" type="search" name="product-filter" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Find a product…" aria-label="Search products"><div id="catalog"></div></aside>
 <main><div class="stage-head"><span id="number"></span><h2 id="title"></h2><p id="category"></p></div><div id="canvas"></div><div id="dim-labels" aria-hidden="true"></div><div id="auto-tour" hidden><div class="tour-status"><i></i><span>AUTO DETAIL TOUR</span><b id="tour-count"></b></div><svg id="tour-lines" aria-hidden="true"></svg><div id="tour-labels"></div></div><div id="flow-story" hidden><span>LIVE CONNECTION EXPLAINER</span><strong id="flow-stage">Incoming supply energises the vertical riser</strong><div class="flow-progress" aria-hidden="true"><div id="flow-progress-bar"></div></div><div class="flow-route"><b>SOURCE</b><i>→</i><b>RISER</b><i>→</i><b>OUTLET</b><i>→</i><b>TAP-OFF</b><i>→</i><b>LOAD</b></div><small>Animated pulses indicate distribution direction—not literal AC electron motion.</small></div><div id="loading">Loading reconstruction…</div><div id="hint">Drag to orbit · Scroll to zoom · Select a component</div>
-<div class="toolbar"><button id="assemble" class="active">Assembled</button><button id="explode">Exploded</button><label>Separation <input id="range" type="range" min="0" max="100" value="0"></label><button id="core-detail" hidden title="Illustrate the material beneath the epoxy coating">Conductor detail</button><button id="ghost">X-ray</button><button id="section">End view</button><button id="rotate" class="active">Rotate</button><button id="spin">Detail tour</button><button id="flow-toggle" hidden>Pause energy flow</button><button id="dims-toggle">Dimensions</button><button id="factory-toggle" hidden>LINKK original file</button><button id="reset">Reset view</button></div></main>
+<div class="toolbar"><button id="assemble" class="active">Assembled</button><button id="explode">Exploded</button><label>Separation <input id="range" type="range" min="0" max="100" value="0"></label><button id="core-detail" hidden title="Illustrate the material beneath the epoxy coating">Conductor detail</button><button id="ghost">X-ray</button><button id="section">End view</button><button id="rotate" class="active">Rotate</button><button id="spin">Detail tour</button><button id="flow-toggle" hidden>Pause energy flow</button><button id="dims-toggle">Dimensions</button><button id="reset">Reset view</button></div></main>
 <section class="details" id="details-panel">
 <div class="pd-head"><button id="reference-open" class="pd-photo" aria-label="Enlarge brochure photograph" title="Brochure photo · click to enlarge"><img id="ref" alt="Supplied MEGADUCT brochure reference"></button><div><h3 id="part-title"></h3><p id="part-desc"></p></div></div>
 <p id="pd-what" class="pd-what"></p><div id="pd-basis" class="pd-basis"></div>
@@ -382,7 +382,7 @@ async function load(i,v=0){
   // Keep the exact, fused supplier mesh available as a separate original view.
   const hasFactory=!!current().cad&&variant().key==='';
   const slug=current().slug;
-  const original=hasFactory&&import.meta.env.DEV?loader.loadAsync(BASE+'cad/'+slug+'.glb').catch(()=>null):Promise.resolve(null);
+  const original=Promise.resolve(null);
   // All factory-supplied reference assemblies use the separated original geometry locally.
   const factoryAssembly=hasFactory&&import.meta.env.DEV;
   const interactive=factoryAssembly
@@ -397,7 +397,6 @@ async function load(i,v=0){
    shell.traverse(o=>{if(o.isMesh){const old=Array.isArray(o.material)?o.material:[o.material];old.forEach(m=>m.dispose());o.material=finish}});
    shell.visible=false;model.add(shell);
   }
-  $('#factory-toggle').hidden=!shell;
   const components=[];gltf.scene.traverse(o=>{if(o.userData.component)components.push(o)});const order=['enclosure','connection','protection','support','conductor','insulation'];components.sort((a,b)=>order.indexOf(a.userData.kind)-order.indexOf(b.userData.kind));
   explodeSteps=1;
   for(const p of components){const d=p.userData.delta||[0,0,0],a=p.userData.demoAttach,h=p.userData.hostDelta;model.attach(p);p.userData.base=p.position.clone();p.userData.delta=new T.Vector3(d[0],d[2],-d[1]);
@@ -421,8 +420,6 @@ async function load(i,v=0){
 let wantFactory=false,shell=null;
 // LINKK's factory 3D is one solid block, so it is shown whole only while assembled; exploded, X-ray, a selected part
 // or the guided tour switch to our clean Blender parts.
-function factoryView(){const on=!!shell&&wantFactory;$('#factory-toggle').classList.toggle('active',on);for(const id of ['#explode','#ghost','#spin','#core-detail'])$(id).disabled=on;$('#range').disabled=on;$('#factory-toggle').textContent=on?'Return to interactive model':'LINKK original file';$('#factory-toggle').title=on?'Showing LINKK\'s original file. It is one welded piece, so it cannot be exploded. Click to go back to the model.':'Show LINKK\'s original factory file (closed view only)';if(!shell||shell.visible===on)return;shell.visible=on;if(on)for(const p of parts)p.visible=false;else setMaterial();dirty=true}
-$('#factory-toggle').onclick=()=>{wantFactory=!wantFactory;if(wantFactory){selected=null;focusKey=null;ghost=false;$('#ghost').classList.remove('active');if(touring){touring=false;$('#spin').classList.remove('active');stopAutoTour();syncRotate()}separation(0);amount=0}factoryView();modelBox=wantFactory&&shell?new T.Box3().setFromObject(shell):assembledBox();renderDims();buildDims();chrome()};
 let dimsOn=false,dimGroup=null,dimLabels=[],modelBox=null;
 const dimMat=new T.LineBasicMaterial({color:'#c8102e',depthTest:false,transparent:true});
 const mm=v=>Math.round(v*1000);
@@ -472,7 +469,7 @@ let resizeQueued=false;
 new ResizeObserver(()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;resize()})}).observe($('#canvas'));resize();
 const requested=new URLSearchParams(location.search);const initialIndex=Math.max(0,catalog.findIndex(p=>p.slug===requested.get('product')));const initialVariant=Math.max(0,catalog[initialIndex].variants.findIndex(v=>v.key===requested.get('variant')));await load(initialIndex,initialVariant);
 controls.addEventListener('change',()=>dirty=true);
-renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!moving&&amount!==target){amount=target;dirty=true}const changed=controls.update();if(!dirty&&!moving&&!changed&&!controls.autoRotate&&!flowActive)return;if(moving)amount+=(target-amount)*.12;factoryView();
+renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!moving&&amount!==target){amount=target;dirty=true}const changed=controls.update();if(!dirty&&!moving&&!changed&&!controls.autoRotate&&!flowActive)return;if(moving)amount+=(target-amount)*.12;
  if(touring&&time-tourLast>TOUR_DETAIL_HOLD){tourCursor=(tourCursor+tourParts.length)%tourOrder.length;tourLast=time;buildTourGroup()}
  // Rest positions do not change while the user is only orbiting, so rewrite
  // them while the explosion eases, and otherwise only the demo parts that
