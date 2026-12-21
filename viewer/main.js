@@ -9,13 +9,13 @@ const BASE = import.meta.env.BASE_URL;
 const catalog = await fetch(BASE+'models/catalog.json').then(r=>{if(!r.ok)throw Error('Catalogue unavailable');return r.json()});
 const $=s=>document.querySelector(s);
 $('#app').innerHTML=`
-<header><div class="brand">CRAVE <b>ProductViu<sup>™</sup></b><span> / LINKK</span></div><button id="theme">Light / dark</button></header>
-<aside><div class="eyebrow">REBUILT FROM YOUR BROCHURE</div><h1>MEGADUCT<br>Design study.</h1><p class="intro">Explore the reconstructed product and compare it directly with the supplied reference.</p>
+<header><div class="brand">CRAVE <b>ProductViu<sup>™</sup></b><span> / LINKK</span></div><div class="header-actions"><button id="toggle-left" type="button" aria-controls="products-panel">Hide products</button><button id="toggle-right" type="button" aria-controls="details-panel">Hide details</button><button id="fullscreen" type="button">Full screen</button></div></header>
+<aside id="products-panel"><div class="eyebrow">REBUILT FROM YOUR BROCHURE</div><h1>MEGADUCT<br>Design study.</h1><p class="intro">Explore the reconstructed product and compare it directly with the supplied reference.</p>
 <div class="config"><label>Core material appearance<select id="material"><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></label><label id="variant-field">Design variant<select id="variant"></select></label></div>
 <input id="search" type="search" name="product-filter" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Find a product…" aria-label="Search products"><div id="catalog"></div></aside>
 <main><div class="stage-head"><span id="number"></span><h2 id="title"></h2><p id="category"></p></div><div id="canvas"></div><div id="dim-labels" aria-hidden="true"></div><div id="auto-tour" hidden><div class="tour-status"><i></i><span>AUTO DETAIL TOUR</span><b id="tour-count"></b></div><svg id="tour-lines" aria-hidden="true"></svg><div id="tour-labels"></div></div><div id="flow-story" hidden><span>LIVE CONNECTION EXPLAINER</span><strong id="flow-stage">Incoming supply energises the vertical riser</strong><div class="flow-progress" aria-hidden="true"><div id="flow-progress-bar"></div></div><div class="flow-route"><b>SOURCE</b><i>→</i><b>RISER</b><i>→</i><b>OUTLET</b><i>→</i><b>TAP-OFF</b><i>→</i><b>LOAD</b></div><small>Animated pulses indicate distribution direction—not literal AC electron motion.</small></div><div id="loading">Loading reconstruction…</div><div id="hint">Drag to orbit · Scroll to zoom · Select a component</div>
 <div class="toolbar"><button id="assemble" class="active">Assembled</button><button id="explode">Exploded</button><label>Separation <input id="range" type="range" min="0" max="100" value="0"></label><button id="core-detail" hidden title="Illustrate the material beneath the epoxy coating">Conductor detail</button><button id="ghost">X-ray</button><button id="section">End view</button><button id="rotate" class="active">Rotate</button><button id="spin">Detail tour</button><button id="flow-toggle" hidden>Pause energy flow</button><button id="dims-toggle">Dimensions</button><button id="factory-toggle" hidden>LINKK original file</button><button id="reset">Reset view</button></div></main>
-<section class="details">
+<section class="details" id="details-panel">
 <div class="pd-head"><button id="reference-open" class="pd-photo" aria-label="Enlarge brochure photograph" title="Brochure photo · click to enlarge"><img id="ref" alt="Supplied MEGADUCT brochure reference"></button><div><h3 id="part-title"></h3><p id="part-desc"></p></div></div>
 <p id="pd-what" class="pd-what"></p><div id="pd-basis" class="pd-basis"></div>
 <div class="card"><div class="card-h"><span>WHAT'S INSIDE</span><button id="showall" hidden>Show all</button></div><div id="picked" hidden></div><div id="groups" class="groups"></div><div id="parts"></div></div>
@@ -23,7 +23,7 @@ $('#app').innerHTML=`
 <div id="presentation-details"></div></section>
 <dialog id="reference-dialog"><button id="reference-close" aria-label="Close reference">×</button><img id="reference-large" alt="Full brochure photograph"></dialog>`;
 
-const scene=new T.Scene();scene.background=new T.Color('#e9edf0');
+const scene=new T.Scene();scene.background=new T.Color('#202932');
 const camera=new T.PerspectiveCamera(35,1,.001,100);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;$('#canvas').appendChild(renderer.domElement);
 // Pixel budget: full device ratio on a small canvas, scaled back on a large one
@@ -91,7 +91,7 @@ function bendConductors(list){
  }
 }
 let coreDetail=false;
-const loader=new GLTFLoader();let model,parts=[],demoParts=[],index=0,variantIndex=0,selected=null,amount=0,target=0,ghost=false,dark=false,token=0,dirty=true,tourParts=[],tourOrder=[],tourCursor=0,tourLast=0,flowGroup=null,flowCurves=[],flowMarkers=[],flowActive=false,flowElapsed=0,flowLastFrame=0,canvasW=0,canvasH=0,tourLabels=[],tourGroups=[];
+const loader=new GLTFLoader();let model,parts=[],demoParts=[],index=0,variantIndex=0,selected=null,amount=0,target=0,ghost=false,token=0,dirty=true,tourParts=[],tourOrder=[],tourCursor=0,tourLast=0,flowGroup=null,flowCurves=[],flowMarkers=[],flowActive=false,flowElapsed=0,flowLastFrame=0,canvasW=0,canvasH=0,tourLabels=[],tourGroups=[];
 const scratch=new T.Vector3();
 const FLOW_DETAIL_HOLD=10000,TOUR_DETAIL_HOLD=12000;
 const current=()=>catalog[index],variant=()=>current().variants[variantIndex];
@@ -413,7 +413,7 @@ function separation(value){target=value;dirty=true;$('#range').value=value*100;$
 $('#assemble').onclick=()=>separation(0);$('#explode').onclick=()=>separation(1);$('#range').oninput=e=>separation(+e.target.value/100);
 $('#ghost').onclick=()=>{ghost=!ghost;$('#ghost').classList.toggle('active',ghost);appearance()};$('#section').onclick=()=>fit(new T.Vector3(-1,0,.001));$('#reset').onclick=()=>fit(building()?new T.Vector3(-1.3,.95,1.9):current().slug==='connected-system'?new T.Vector3(-1,.18,2):undefined);$('#spin').onclick=()=>{touring=!touring;$('#spin').classList.toggle('active',touring);syncRotate();if(touring)startAutoTour();else stopAutoTour()};$('#rotate').onclick=()=>{spinOn=!spinOn;syncRotate()};
 $('#search').oninput=listCatalog;$('#variant').onchange=e=>load(index,+e.target.value);$('#material').onchange=()=>{setMaterial();renderPresentationDetails($('#presentation-details'),current().slug,variant().key,$('#material').value,BASE)};$('#showall').onclick=()=>{selected=null;focusKey=null;ghost=false;$('#ghost').classList.remove('active');appearance();listParts()};
-$('#theme').onclick=()=>{dark=!dark;document.body.classList.toggle('dark',dark);scene.background.set(dark?'#202932':'#e9edf0');dirty=true};
+
 $('#flow-toggle').onclick=()=>{flowActive=!flowActive;flowLastFrame=0;$('#flow-toggle').textContent=flowActive?'Pause energy flow':'Resume energy flow';dirty=true};
 $('#reference-open').onclick=()=>$('#reference-dialog').showModal();$('#reference-close').onclick=()=>$('#reference-dialog').close();$('#reference-dialog').onclick=e=>{if(e.target===$('#reference-dialog'))$('#reference-dialog').close()};
 const ray=new T.Raycaster(),pointer=new T.Vector2();let down;
@@ -438,3 +438,22 @@ renderer.setAnimationLoop(time=>{let moving=Math.abs(target-amount)>.0005;if(!mo
  // matrices early, and an unforced update skips the untouched branches.
  if(tourParts.length)model?.updateMatrixWorld();
  updateTourOverlay();updateDims();renderer.render(scene,camera);dirty=false});
+
+// Full screen. Browsers only grant it inside a user gesture, so the viewer
+// enters it on the visitor's first click, tap or key press after opening; the
+// header button then toggles it, and Esc exits as usual.
+{const root=document.documentElement,button=$('#fullscreen');
+const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const enter=()=>{const go=root.requestFullscreen||root.webkitRequestFullscreen;try{go?.call(root)?.catch?.(()=>{})}catch{}};
+const leave=()=>{const go=document.exitFullscreen||document.webkitExitFullscreen;try{go?.call(document)?.catch?.(()=>{})}catch{}};
+const label=()=>{const on=active();button.textContent=on?'Exit full screen':'Full screen';button.setAttribute('aria-pressed',on)};
+if(!(root.requestFullscreen||root.webkitRequestFullscreen))button.hidden=true;
+for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,label);
+button.onclick=()=>active()?leave():enter();
+const first=e=>{if(e.type==='keydown'&&(e.key==='Escape'||e.repeat))return;document.removeEventListener('pointerup',first,true);document.removeEventListener('keydown',first,true);if(!e.target.closest?.('#fullscreen')&&!active())enter()};
+document.addEventListener('pointerup',first,true);document.addEventListener('keydown',first,true);label()}
+
+// Side panels: either rail can be collapsed to give the model the full width.
+for(const [side,name] of [['left','products'],['right','details']]){const button=$('#toggle-'+side),panel=$('#'+name+'-panel');
+ button.onclick=()=>{const hide=!$('#app').classList.contains('hide-'+side);$('#app').classList.toggle('hide-'+side,hide);panel.inert=hide;button.textContent=(hide?'Show ':'Hide ')+name;button.setAttribute('aria-expanded',!hide);dirty=true};
+ button.setAttribute('aria-expanded',true)}

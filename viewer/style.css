@@ -1,3 +1,4 @@
+:root { color-scheme: dark; }
 * {
   box-sizing: border-box;
 }
@@ -57,8 +58,10 @@ header button,
   color: inherit;
 }
 #app {
+  --left: 285px;
+  --right: 310px;
   display: grid;
-  grid-template-columns: 285px 1fr 310px;
+  grid-template-columns: var(--left) 1fr var(--right);
   grid-template-rows: 72px calc(100dvh - 72px);
 }
 #app > * { min-width: 0; }
@@ -578,7 +581,8 @@ input[type="range"] {
 }
 @media (max-width: 1100px) {
   #app {
-    grid-template-columns: 235px 1fr 260px;
+    --left: 235px;
+    --right: 260px;
   }
   .tag {
     display: none;
@@ -707,7 +711,8 @@ input[type="range"] {
 @media (min-width: 1101px) {
   header { height: 78px; padding: 0 32px; }
   #app {
-    grid-template-columns: clamp(285px, 17vw, 330px) 1fr clamp(310px, 19vw, 365px);
+    --left: clamp(285px, 17vw, 330px);
+    --right: clamp(310px, 19vw, 365px);
     grid-template-rows: 78px calc(100dvh - 78px);
   }
   .brand { font-size: 19px; }
@@ -867,3 +872,14 @@ body.dark .dim-row span { color: #a9b5bf; }
 .dark .spec-row > span, .dark .spec-note, .dark .spec-card summary small { color: #aab9c5; }
 .flow-progress { height: 3px; border-radius: 2px; background: #ffffff32; overflow: hidden; margin-bottom: 12px; }
 #flow-progress-bar { height: 100%; width: 0; background: #68d9ff; }
+
+/* Collapsible side panels. The emptied column shrinks to zero so the stage
+   takes the freed width; the panel keeps its grid slot so nothing reflows. */
+.header-actions { display: flex; gap: 8px; }
+#app.hide-left { --left: 0px; }
+#app.hide-right { --right: 0px; }
+#app.hide-left > aside,
+#app.hide-right > .details { visibility: hidden; overflow: hidden; padding: 0; border: 0; }
+@media (max-width: 760px) {
+  #toggle-left, #toggle-right { display: none; }
+}
