@@ -3,481 +3,559 @@
     "product": "Feeder",
     "variant": "Reference assembly",
     "file": "feeder.glb",
-    "components": 14,
-    "meshes": 52,
+    "components": 91,
+    "meshes": 137,
     "metreBounds": [
       1.970000105649234,
       0.183000007018447,
       0.15000000223517418
     ],
-    "bytes": 746852
+    "bytes": 2969792
   },
   {
     "product": "Feeder",
     "variant": "3000 mm standard length",
     "file": "feeder-standard.glb",
-    "components": 14,
-    "meshes": 52,
+    "components": 123,
+    "meshes": 185,
     "metreBounds": [
       3.0000002354383497,
       0.183000007018447,
       0.15000000223517418
     ],
-    "bytes": 748032
+    "bytes": 4263064
   },
   {
     "product": "Feeder",
-    "variant": "Double pack section",
+    "variant": "Double pack · L1-2",
     "file": "feeder-double-pack.glb",
-    "components": 28,
-    "meshes": 104,
+    "components": 117,
+    "meshes": 175,
     "metreBounds": [
       1.970000105649234,
-      0.183000007018447,
-      0.30000000447034836
+      0.3660000259578231,
+      0.15000000223517418
     ],
-    "bytes": 1446408
+    "bytes": 3202188
   },
   {
     "product": "Feeder",
-    "variant": "Triple pack section",
+    "variant": "Triple pack · L1-3",
     "file": "feeder-triple-pack.glb",
-    "components": 42,
-    "meshes": 156,
+    "components": 143,
+    "meshes": 213,
     "metreBounds": [
       1.970000105649234,
-      0.183000007018447,
-      0.45000000670552254
+      0.5490000448971992,
+      0.15000000223517418
     ],
-    "bytes": 2144820
+    "bytes": 3418380
   },
   {
     "product": "Plug-In Busduct",
     "variant": "Reference assembly",
     "file": "plug-in-feeder.glb",
-    "components": 18,
-    "meshes": 73,
+    "components": 79,
+    "meshes": 134,
     "metreBounds": [
       1.169999998360872,
       0.18420000479994345,
       0.15000000223517418
     ],
-    "bytes": 889696
+    "bytes": 2407020
+  },
+  {
+    "product": "Plug-In Busduct",
+    "variant": "Double pack · L1-2",
+    "file": "plug-in-feeder-double-pack.glb",
+    "components": 107,
+    "meshes": 165,
+    "metreBounds": [
+      1.169999998360872,
+      0.367200017778855,
+      0.15000000223517418
+    ],
+    "bytes": 2615924
+  },
+  {
+    "product": "Plug-In Busduct",
+    "variant": "Triple pack · L1-3",
+    "file": "plug-in-feeder-triple-pack.glb",
+    "components": 135,
+    "meshes": 205,
+    "metreBounds": [
+      1.169999998360872,
+      0.5502000188368374,
+      0.15000000223517418
+    ],
+    "bytes": 2842640
+  },
+  {
+    "product": "Plug-In Busduct",
+    "variant": "3000 mm · four front outlets",
+    "file": "plug-in-feeder-standard-front.glb",
+    "components": 125,
+    "meshes": 215,
+    "metreBounds": [
+      3.0000002354383497,
+      0.18420000479994345,
+      0.15000000223517418
+    ],
+    "bytes": 4317440
+  },
+  {
+    "product": "Plug-In Busduct",
+    "variant": "3000 mm · eight front / back outlets",
+    "file": "plug-in-feeder-standard-both.glb",
+    "components": 125,
+    "meshes": 219,
+    "metreBounds": [
+      3.0000002354383497,
+      0.18490000731376935,
+      0.15000000223517418
+    ],
+    "bytes": 4295816
   },
   {
     "product": "Edgewise Elbow",
     "variant": "Reference assembly",
     "file": "edgewise-elbow.glb",
-    "components": 14,
-    "meshes": 60,
+    "components": 75,
+    "meshes": 113,
     "metreBounds": [
       0.36999998643994303,
       0.183000007018447,
       0.36999998643994303
     ],
-    "bytes": 980812
+    "bytes": 2366148
   },
   {
     "product": "Edgewise Offset",
     "variant": "Reference assembly",
     "file": "edgewise-offset.glb",
-    "components": 14,
-    "meshes": 84,
+    "components": 107,
+    "meshes": 161,
     "metreBounds": [
-      0.5919999687671655,
+      0.5920000164508821,
       0.183000007018447,
       0.45999999731779084
     ],
-    "bytes": 1529556
+    "bytes": 3798096
   },
   {
     "product": "Edgewise Tee",
     "variant": "Reference assembly",
     "file": "edgewise-tee.glb",
-    "components": 29,
-    "meshes": 107,
+    "components": 103,
+    "meshes": 153,
     "metreBounds": [
       0.7599999541044227,
       0.23349999537318933,
       0.6569999792724843
     ],
-    "bytes": 1621604
+    "bytes": 2673332
   },
   {
     "product": "Flatwise Elbow",
     "variant": "Reference assembly",
     "file": "flatwise-elbow.glb",
-    "components": 14,
-    "meshes": 60,
+    "components": 75,
+    "meshes": 113,
     "metreBounds": [
-      0.4664999852553007,
-      0.4664999852553007,
+      0.46650000909715894,
+      0.46650000909715894,
       0.15000000223517418
     ],
-    "bytes": 1002360
+    "bytes": 2373368
   },
   {
     "product": "Flatwise Offset",
     "variant": "Reference assembly",
     "file": "flatwise-offset.glb",
-    "components": 14,
-    "meshes": 76,
+    "components": 99,
+    "meshes": 149,
     "metreBounds": [
-      0.7499999634921544,
+      0.7500000111758709,
       0.4830000055283308,
       0.15000000223517418
     ],
-    "bytes": 1400260
+    "bytes": 3439176
   },
   {
     "product": "Flatwise Tee",
     "variant": "Reference assembly",
     "file": "flatwise-tee.glb",
-    "components": 28,
-    "meshes": 95,
+    "components": 112,
+    "meshes": 167,
     "metreBounds": [
-      0.7499999634921544,
-      0.4664999852553007,
+      0.7500000111758709,
+      0.46650000909715894,
       0.15000000223517418
     ],
-    "bytes": 1386764
+    "bytes": 3207236
   },
   {
     "product": "Flange End",
     "variant": "Reference assembly",
     "file": "flange-end.glb",
-    "components": 15,
-    "meshes": 80,
+    "components": 78,
+    "meshes": 131,
     "metreBounds": [
       0.2130000146180393,
       0.4550000020116567,
       0.37950000824219693
     ],
-    "bytes": 1373704
+    "bytes": 2606972
   },
   {
     "product": "End Feed Cable Box",
     "variant": "Reference assembly",
     "file": "end-feed-box.glb",
-    "components": 19,
-    "meshes": 112,
+    "components": 106,
+    "meshes": 177,
     "metreBounds": [
       0.30220000449121,
       0.6961000151351096,
-      0.4901999871367738
+      0.48819998901432016
     ],
-    "bytes": 1898084
+    "bytes": 3615964
   },
   {
     "product": "End Cover",
     "variant": "Reference assembly",
     "file": "end-cover.glb",
-    "components": 2,
-    "meshes": 12,
+    "components": 10,
+    "meshes": 24,
     "metreBounds": [
       0.17610000261813402,
-      0.18620000610053544,
+      0.19220001577382945,
       0.15820000854432592
     ],
-    "bytes": 151952
+    "bytes": 368588
   },
   {
     "product": "Combination Elbow",
     "variant": "Reference assembly",
     "file": "combination-elbow.glb",
-    "components": 26,
-    "meshes": 106,
+    "components": 132,
+    "meshes": 194,
     "metreBounds": [
       0.37000001667068616,
-      0.4664999852553007,
+      0.46650000909715894,
       0.4665000314679092
     ],
-    "bytes": 1818824
+    "bytes": 4436064
   },
   {
     "product": "Reducer",
     "variant": "Reference assembly",
     "file": "reducer.glb",
-    "components": 32,
-    "meshes": 81,
+    "components": 95,
+    "meshes": 135,
     "metreBounds": [
       0.7699999924004075,
       0.183000007018447,
       0.15000000819563875
     ],
-    "bytes": 1171380
+    "bytes": 2526496
   },
   {
     "product": "Phase Transposition Unit",
     "variant": "Reference assembly",
     "file": "transposition.glb",
-    "components": 17,
-    "meshes": 84,
+    "components": 93,
+    "meshes": 143,
     "metreBounds": [
       1.0699999968707559,
       0.2445000148490073,
       0.2599999943375586
     ],
-    "bytes": 1341728
+    "bytes": 2901344
   },
   {
     "product": "Expansion Unit",
     "variant": "Reference assembly",
     "file": "expansion.glb",
-    "components": 19,
-    "meshes": 124,
+    "components": 96,
+    "meshes": 187,
     "metreBounds": [
       1.1969999491721381,
-      0.30860000842958696,
+      0.30810000889897354,
       0.35800000515580177
     ],
-    "bytes": 1592560
+    "bytes": 3251656
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Reference assembly",
     "file": "tap-off.glb",
-    "components": 6,
-    "meshes": 53,
+    "components": 18,
+    "meshes": 61,
     "metreBounds": [
       0.3619999939501284,
-      0.29580001433640735,
+      0.2952500065080822,
       0.27650000604242086
     ],
-    "bytes": 569020
+    "bytes": 809688
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Double handle · bottom entry",
     "file": "tap-off-double-bottom.glb",
-    "components": 6,
-    "meshes": 59,
+    "components": 19,
+    "meshes": 67,
     "metreBounds": [
       0.3619999939501284,
-      0.29580001433640735,
+      0.2952500065080822,
       0.2910000196248295
     ],
-    "bytes": 632200
+    "bytes": 873088
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Single handle · top entry",
     "file": "tap-off-single-top.glb",
-    "components": 6,
-    "meshes": 53,
+    "components": 18,
+    "meshes": 61,
     "metreBounds": [
       0.3619999939501284,
-      0.29580001433640735,
+      0.2952500065080822,
       0.27650000604242086
     ],
-    "bytes": 569004
+    "bytes": 809580
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Double handle · top entry",
     "file": "tap-off-double-top.glb",
-    "components": 6,
-    "meshes": 59,
+    "components": 19,
+    "meshes": 67,
     "metreBounds": [
       0.3619999939501284,
-      0.29580001433640735,
+      0.2952500065080822,
       0.2910000196248295
     ],
-    "bytes": 632180
+    "bytes": 872980
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Rotary · bottom entry",
     "file": "tap-off-rotary-bottom.glb",
-    "components": 6,
-    "meshes": 50,
+    "components": 18,
+    "meshes": 58,
     "metreBounds": [
       0.3619999939501284,
       0.3285000134781004,
       0.26199999246001227
     ],
-    "bytes": 532712
+    "bytes": 773380
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Rotary · top entry",
     "file": "tap-off-rotary-top.glb",
-    "components": 6,
-    "meshes": 50,
+    "components": 18,
+    "meshes": 58,
     "metreBounds": [
       0.3619999939501284,
       0.3285000134781004,
       0.26199999246001227
     ],
-    "bytes": 532692
+    "bytes": 773268
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Outlet · bottom entry",
     "file": "tap-off-outlet-bottom.glb",
-    "components": 6,
-    "meshes": 53,
+    "components": 18,
+    "meshes": 61,
     "metreBounds": [
       0.3619999939501284,
       0.324500005312264,
       0.26199999246001227
     ],
-    "bytes": 564012
+    "bytes": 804680
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Outlet · top entry",
     "file": "tap-off-outlet-top.glb",
-    "components": 6,
-    "meshes": 53,
+    "components": 18,
+    "meshes": 61,
     "metreBounds": [
       0.3619999939501284,
       0.324500005312264,
       0.26199999246001227
     ],
-    "bytes": 563996
+    "bytes": 804572
   },
   {
     "product": "Tap-Off Unit",
     "variant": "Installed on vertical plug-in busduct",
     "file": "tap-off-installed.glb",
-    "components": 23,
-    "meshes": 119,
+    "components": 94,
+    "meshes": 180,
     "metreBounds": [
       0.27650000604242086,
-      1.1040000126361846,
-      0.3648000091657043
+      1.1299999405443657,
+      0.36425000133737917
     ],
-    "bytes": 1447632
+    "bytes": 3163504
+  },
+  {
+    "product": "Tap-Off Unit",
+    "variant": "500–800 A · double plug-in outlet",
+    "file": "tap-off-large.glb",
+    "components": 28,
+    "meshes": 69,
+    "metreBounds": [
+      0.8610000177994371,
+      0.35350001589953917,
+      0.37499999850988375
+    ],
+    "bytes": 1012140
   },
   {
     "product": "Horizontal Support",
     "variant": "Reference assembly",
     "file": "horizontal-support.glb",
-    "components": 18,
-    "meshes": 92,
+    "components": 109,
+    "meshes": 169,
     "metreBounds": [
-      1.9639999682307234,
-      0.3555000119730831,
+      1.9900001822412037,
+      0.35550000601261855,
       0.22999999865889542
     ],
-    "bytes": 1284716
+    "bytes": 3570960
   },
   {
     "product": "Vertical Fixed Support",
     "variant": "Reference assembly",
     "file": "fixed-support.glb",
-    "components": 23,
-    "meshes": 116,
+    "components": 108,
+    "meshes": 163,
     "metreBounds": [
       0.29200002390146285,
-      0.8640000472068792,
+      0.8900000227987768,
       0.3500000052154064
     ],
-    "bytes": 1804596
+    "bytes": 3306204
   },
   {
     "product": "Vertical Fixed Support",
     "variant": "Wall-mounted",
     "file": "fixed-support-wall.glb",
-    "components": 23,
-    "meshes": 126,
+    "components": 116,
+    "meshes": 179,
     "metreBounds": [
       0.32400002366304426,
-      0.8640000472068792,
-      0.36160001580676615
+      0.8900000227987768,
+      0.36000001254043157
     ],
-    "bytes": 1979288
+    "bytes": 3669772
   },
   {
     "product": "Vertical Spring Hanger",
     "variant": "Reference assembly",
     "file": "spring-support.glb",
-    "components": 23,
-    "meshes": 120,
+    "components": 108,
+    "meshes": 167,
     "metreBounds": [
       0.29200002390146285,
-      0.8640000472068792,
+      0.8900000227987768,
       0.3500000052154064
     ],
-    "bytes": 2182988
+    "bytes": 3681100
   },
   {
     "product": "Vertical Spring Hanger",
     "variant": "Wall-mounted",
     "file": "spring-support-wall.glb",
-    "components": 23,
-    "meshes": 130,
+    "components": 116,
+    "meshes": 183,
     "metreBounds": [
       0.32400002366304426,
-      0.8640000472068792,
-      0.36160001580676615
+      0.8900000227987768,
+      0.36000001254043157
     ],
-    "bytes": 2357656
+    "bytes": 4044736
   },
   {
     "product": "Joint Assembly",
     "variant": "Reference assembly",
     "file": "joint.glb",
-    "components": 26,
-    "meshes": 50,
+    "components": 22,
+    "meshes": 42,
     "metreBounds": [
       0.3180000114142896,
       0.19600000673532492,
-      0.18785000957735395
+      0.1315500004414519
     ],
-    "bytes": 1043896
+    "bytes": 883960
   },
   {
     "product": "Wall Flange",
     "variant": "Reference assembly",
     "file": "wall-flange.glb",
-    "components": 2,
-    "meshes": 4,
+    "components": 22,
+    "meshes": 34,
     "metreBounds": [
-      0.0035000000670552256,
+      0.010200000054389237,
       0.32000000953674324,
       0.30000000447034836
     ],
-    "bytes": 236508
+    "bytes": 774700
   },
   {
     "product": "Indoor Joint Covers",
     "variant": "Reference assembly",
     "file": "indoor-joint.glb",
-    "components": 62,
-    "meshes": 182,
+    "components": 140,
+    "meshes": 239,
     "metreBounds": [
-      1.3640000546574598,
-      0.2196000066712499,
+      1.3899999825656408,
+      0.21800000340491532,
       0.21199999544024456
     ],
-    "bytes": 2808268
+    "bytes": 4417196
   },
   {
     "product": "Outdoor External Cover",
     "variant": "Reference assembly",
     "file": "outdoor-cover.glb",
-    "components": 65,
-    "meshes": 227,
+    "components": 179,
+    "meshes": 305,
     "metreBounds": [
-      1.3640000546574598,
-      0.26260002143830086,
+      1.3899999825656408,
+      0.2620999980658292,
       0.2412000140726568
     ],
-    "bytes": 3557380
+    "bytes": 5790988
   },
   {
-    "product": "Vertical Plug-In Connection Animation",
+    "product": "Connected System Animation",
     "variant": "Animated plug-in application sequence",
     "file": "connected-system.glb",
-    "components": 36,
-    "meshes": 243,
+    "components": 147,
+    "meshes": 344,
     "metreBounds": [
       0.6465000163242222,
-      1.8039999276995644,
-      0.5398000326350335
+      1.8300001417100447,
+      0.5392500486485666
     ],
-    "bytes": 2677520
+    "bytes": 5565564
+  },
+  {
+    "product": "Connected System Animation",
+    "variant": "Complete building distribution · slide 13",
+    "file": "connected-system-building.glb",
+    "components": 52,
+    "meshes": 285,
+    "metreBounds": [
+      4.550000103563071,
+      3.9399999956041567,
+      3.1500001184642326
+    ],
+    "bytes": 2703188
   }
 ]

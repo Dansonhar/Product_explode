@@ -25,7 +25,7 @@ Sources: https://linkk.com.my/sandwich-busduct/ ; https://linkk.com.my/non-segre
 
 ## Implemented ProductViu model set
 
-The current catalogue contains 23 reconstructed product families plus a 24th connected-system explainer, for 37 assemblies in total. The product geometry is reconstructed from the 44 newly supplied MEGADUCT brochure photographs. Source-photo comparison, part selection, explosion, X-ray, assembled GLB download and an animated source-to-load distribution guide are available in the local viewer.
+The current catalogue contains 23 reconstructed product families plus a 24th connected-system explainer, for 39 assemblies in total. The product geometry is reconstructed from the 44 newly supplied MEGADUCT brochure photographs. Source-photo comparison, part selection, explosion, X-ray, assembled GLB download and an animated source-to-load distribution guide are available in the local viewer.
 
 Old models, including the unrelated factory/mall environments, are retired from the active catalogue. The new connected-system entry matches the supplied vertical plug-in reference and combines a rebuilt riser, outlets, guide ports, clamps and stacked tap-off units with an explicitly illustrative energy-flow overlay. Previous models and the old model ZIP are recoverable in `../retired-megaduct-20260917/`.
 

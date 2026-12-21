@@ -27,7 +27,7 @@
       },
       {
         "key": "double-pack",
-        "label": "Double pack section",
+        "label": "Double pack \u00b7 L1-2",
         "file": "feeder-double-pack.glb",
         "blend": "feeder-double-pack.blend",
         "photo": "144709.jpg",
@@ -35,7 +35,7 @@
       },
       {
         "key": "triple-pack",
-        "label": "Triple pack section",
+        "label": "Triple pack \u00b7 L1-3",
         "file": "feeder-triple-pack.glb",
         "blend": "feeder-triple-pack.blend",
         "photo": "144709.jpg",
@@ -86,6 +86,38 @@
         "blend": "plug-in-feeder.blend",
         "photo": "144637.jpg",
         "render": "plug-in-feeder.png"
+      },
+      {
+        "key": "double-pack",
+        "label": "Double pack \u00b7 L1-2",
+        "file": "plug-in-feeder-double-pack.glb",
+        "blend": "plug-in-feeder-double-pack.blend",
+        "photo": "144709.jpg",
+        "render": "plug-in-feeder-double-pack.png"
+      },
+      {
+        "key": "triple-pack",
+        "label": "Triple pack \u00b7 L1-3",
+        "file": "plug-in-feeder-triple-pack.glb",
+        "blend": "plug-in-feeder-triple-pack.blend",
+        "photo": "144709.jpg",
+        "render": "plug-in-feeder-triple-pack.png"
+      },
+      {
+        "key": "standard-front",
+        "label": "3000 mm \u00b7 four front outlets",
+        "file": "plug-in-feeder-standard-front.glb",
+        "blend": "plug-in-feeder-standard-front.blend",
+        "photo": "ppt-standard.jpg",
+        "render": "plug-in-feeder-standard-front.png"
+      },
+      {
+        "key": "standard-both",
+        "label": "3000 mm \u00b7 eight front / back outlets",
+        "file": "plug-in-feeder-standard-both.glb",
+        "blend": "plug-in-feeder-standard-both.blend",
+        "photo": "ppt-standard.jpg",
+        "render": "plug-in-feeder-standard-both.png"
       }
     ],
     "cad": {
@@ -670,6 +702,14 @@
         "blend": "tap-off-installed.blend",
         "photo": "145253.jpg",
         "render": "tap-off-installed.png"
+      },
+      {
+        "key": "large",
+        "label": "500\u2013800 A \u00b7 double plug-in outlet",
+        "file": "tap-off-large.glb",
+        "blend": "tap-off-large.blend",
+        "photo": "ppt-tap-off.jpg",
+        "render": "tap-off-large.png"
       }
     ]
   },
@@ -827,7 +867,7 @@
   },
   {
     "slug": "connected-system",
-    "name": "Vertical Plug-In Connection Animation",
+    "name": "Connected System Animation",
     "photo": "145253",
     "facts": [
       "Vertical plug-in riser matched to the supplied reference",
@@ -842,6 +882,14 @@
         "blend": "connected-system.blend",
         "photo": "145253.jpg",
         "render": "connected-system.png"
+      },
+      {
+        "key": "building",
+        "label": "Complete building distribution \u00b7 slide 13",
+        "file": "connected-system-building.glb",
+        "blend": "connected-system-building.blend",
+        "photo": "ppt-system.jpg",
+        "render": "connected-system-building.png"
       }
     ]
   }
