@@ -4,9 +4,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 import {renderPresentationDetails} from './presentation-details.js';
+import {HIDDEN_PRODUCTS} from './hidden-products.js';
 
 const BASE = import.meta.env.BASE_URL;
-const catalog = await fetch(BASE+'models/catalog.json').then(r=>{if(!r.ok)throw Error('Catalogue unavailable');return r.json()});
+const catalog = (await fetch(BASE+'models/catalog.json').then(r=>{if(!r.ok)throw Error('Catalogue unavailable');return r.json()})).filter(p=>!HIDDEN_PRODUCTS.includes(p.slug));
 const $=s=>document.querySelector(s);
 $('#app').innerHTML=`
 <header><div class="brand">CRAVE <b>ProductViu<sup>™</sup></b><span> / LINKK</span></div><div class="header-actions"><button id="toggle-left" type="button" aria-controls="products-panel">Hide products</button><button id="toggle-right" type="button" aria-controls="details-panel">Hide details</button><button id="fullscreen" type="button">Full screen</button></div></header>
